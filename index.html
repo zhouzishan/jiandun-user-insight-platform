@@ -2641,6 +2641,71 @@
       overflow: hidden;
     }
 
+    .feedback-toolbar {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.4fr) minmax(150px, .7fr) minmax(150px, .7fr) minmax(150px, .7fr) auto;
+      gap: 10px;
+      align-items: end;
+      margin-top: 18px;
+      padding: 14px;
+      border: 1px solid #edf0f4;
+      border-radius: 14px;
+      background: #fbfcfd;
+    }
+
+    .feedback-filter-field {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .feedback-filter-field label {
+      font-size: 12px;
+      color: #667085;
+      font-weight: 700;
+    }
+
+    .feedback-filter-field input,
+    .feedback-filter-field select {
+      width: 100%;
+      height: 38px;
+      border: 1px solid #d9dee7;
+      border-radius: 10px;
+      background: #fff;
+      color: #111827;
+      font-family: var(--sans);
+      font-size: 13px;
+      padding: 0 12px;
+      outline: none;
+    }
+
+    .feedback-filter-field input:focus,
+    .feedback-filter-field select:focus {
+      border-color: #9db9df;
+      box-shadow: 0 0 0 3px rgba(157, 185, 223, .18);
+    }
+
+    .feedback-filter-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      color: #667085;
+      font-size: 12px;
+    }
+
+    .feedback-filter-meta strong {
+      color: #111827;
+    }
+
+    .feedback-empty-row td {
+      text-align: center !important;
+      padding: 34px 18px !important;
+      color: #667085;
+      background: #fbfcfd;
+    }
+
     .feedback-table {
       margin-top: 16px;
       border: 1px solid #e6e9ef;
@@ -5653,6 +5718,53 @@
           });
         }
       });
+      bindFeedbackFilters();
+    }
+
+    function bindFeedbackFilters() {
+      const search = document.getElementById("feedbackSearch");
+      const topic = document.getElementById("feedbackTopicFilter");
+      const brand = document.getElementById("feedbackBrandFilter");
+      const sentiment = document.getElementById("feedbackSentimentFilter");
+      const reset = document.getElementById("feedbackResetFilters");
+      if (!search && !topic && !brand && !sentiment) return;
+      [search, topic, brand, sentiment].filter(Boolean).forEach(el => {
+        el.addEventListener("input", applyFeedbackFilters);
+        el.addEventListener("change", applyFeedbackFilters);
+      });
+      if (reset) {
+        reset.addEventListener("click", () => {
+          if (search) search.value = "";
+          if (topic) topic.value = "";
+          if (brand) brand.value = "";
+          if (sentiment) sentiment.value = "";
+          applyFeedbackFilters();
+        });
+      }
+      applyFeedbackFilters();
+    }
+
+    function applyFeedbackFilters() {
+      const rows = [...document.querySelectorAll("[data-feedback-row]")];
+      if (!rows.length) return;
+      const searchValue = (document.getElementById("feedbackSearch")?.value || "").trim().toLowerCase();
+      const topicValue = document.getElementById("feedbackTopicFilter")?.value || "";
+      const brandValue = document.getElementById("feedbackBrandFilter")?.value || "";
+      const sentimentValue = document.getElementById("feedbackSentimentFilter")?.value || "";
+      let visible = 0;
+      rows.forEach(row => {
+        const searchHit = !searchValue || (row.dataset.feedbackSearch || "").includes(searchValue);
+        const topicHit = !topicValue || (row.dataset.feedbackTopic || "").split("|").includes(topicValue);
+        const brandHit = !brandValue || row.dataset.feedbackBrand === brandValue;
+        const sentimentHit = !sentimentValue || row.dataset.feedbackSentiment === sentimentValue;
+        const show = searchHit && topicHit && brandHit && sentimentHit;
+        row.hidden = !show;
+        if (show) visible += 1;
+      });
+      const count = document.getElementById("feedbackResultCount");
+      if (count) count.innerHTML = `当前显示 <strong>${visible}</strong> / ${rows.length} 条`;
+      const empty = document.getElementById("feedbackEmptyRow");
+      if (empty) empty.hidden = visible !== 0;
     }
 
     function on(id, handler) {
@@ -6030,6 +6142,77 @@
       return field ? String(row[field] || "").trim() : "";
     }
 
+    function uniqueFeedbackOptions(values = []) {
+      const seen = new Set();
+      return values
+        .map(value => String(value || "").trim())
+        .filter(value => value && value !== "未识别")
+        .filter(value => {
+          if (seen.has(value)) return false;
+          seen.add(value);
+          return true;
+        })
+        .slice(0, 80);
+    }
+
+    function feedbackSentiment(item) {
+      if (item.tags?.some(tag => tag.risk)) return "risk";
+      if (item.tags?.length) return "positive";
+      return "neutral";
+    }
+
+    function feedbackSearchText(item) {
+      return [
+        item.index,
+        item.source,
+        item.user,
+        item.brand,
+        item.content,
+        ...(item.tags || []).map(tag => tag.name)
+      ].join(" ").replace(/\s+/g, " ").trim().toLowerCase();
+    }
+
+    function feedbackFilterControls(records = [], list = []) {
+      const topics = uniqueFeedbackOptions(records.flatMap(item => (item.tags || []).map(tag => tag.name)));
+      const brands = uniqueFeedbackOptions(records.map(item => item.brand));
+      return `
+        <div class="feedback-toolbar" data-feedback-toolbar>
+          <div class="feedback-filter-field">
+            <label for="feedbackSearch">搜索</label>
+            <input id="feedbackSearch" type="search" placeholder="搜索原话、品牌、地区、来源、关注点" autocomplete="off">
+          </div>
+          <div class="feedback-filter-field">
+            <label for="feedbackTopicFilter">关注点</label>
+            <select id="feedbackTopicFilter">
+              <option value="">全部关注点</option>
+              ${topics.map(topic => `<option value="${escapeHtml(topic)}">${escapeHtml(topic)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="feedback-filter-field">
+            <label for="feedbackBrandFilter">品牌</label>
+            <select id="feedbackBrandFilter">
+              <option value="">全部品牌</option>
+              ${brands.map(brand => `<option value="${escapeHtml(brand)}">${escapeHtml(brand)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="feedback-filter-field">
+            <label for="feedbackSentimentFilter">反馈类型</label>
+            <select id="feedbackSentimentFilter">
+              <option value="">全部反馈</option>
+              <option value="positive">认可点</option>
+              <option value="risk">不认可 / 风险</option>
+              <option value="neutral">综合反馈</option>
+            </select>
+          </div>
+          <button class="btn" id="feedbackResetFilters" type="button">重置</button>
+        </div>
+        <div class="feedback-filter-meta">
+          <span id="feedbackResultCount">当前显示 <strong>${list.length}</strong> / ${records.length} 条</span>
+          <span>支持按用户原话、品牌、地区、来源文件和关注点组合筛选</span>
+        </div>
+      `;
+    }
+
     function rawFeedbackMarkup(records = [], compact = false) {
       if (!records.length) return "";
       const list = compact ? records.slice(0, 12) : records;
@@ -6042,12 +6225,13 @@
             </div>
             <div class="detail-tabs"><span class="active">${records.length}条反馈</span><span>${compact ? "导出摘要" : "全量识别"}</span></div>
           </div>
+          ${compact ? "" : feedbackFilterControls(records, list)}
           <div class="feedback-table">
             <table>
               <thead><tr><th>序号</th><th>来源/用户</th><th>品牌</th><th>关注点</th><th>用户具体内容</th></tr></thead>
               <tbody>
                 ${list.map(item => `
-                  <tr>
+                  <tr data-feedback-row data-feedback-search="${escapeHtml(feedbackSearchText(item))}" data-feedback-brand="${escapeHtml(item.brand || "")}" data-feedback-topic="${escapeHtml((item.tags || []).map(tag => tag.name).join("|"))}" data-feedback-sentiment="${feedbackSentiment(item)}">
                     <td>${item.index}</td>
                     <td><strong>${escapeHtml(item.source)}</strong><br><span class="card-caption">${escapeHtml(item.user)}</span></td>
                     <td>${escapeHtml(item.brand)}</td>
@@ -6055,6 +6239,7 @@
                     <td class="feedback-content">${escapeHtml(compact ? trimText(item.content, 90) : item.content)}</td>
                   </tr>
                 `).join("")}
+                ${compact ? "" : `<tr id="feedbackEmptyRow" class="feedback-empty-row" hidden><td colspan="5">没有找到匹配反馈，请调整搜索词或筛选条件。</td></tr>`}
               </tbody>
             </table>
           </div>
