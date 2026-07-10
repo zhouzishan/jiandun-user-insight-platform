@@ -2777,6 +2777,22 @@
       display: grid;
       align-content: center;
       gap: 5px;
+      text-align: left;
+    }
+
+    button.profile-chip {
+      cursor: pointer;
+      font-family: var(--sans);
+      width: 100%;
+      appearance: none;
+    }
+
+    button.profile-chip:hover,
+    button.profile-chip:focus {
+      border-color: #b7cbe7;
+      background: #f8fbff;
+      box-shadow: 0 8px 24px rgba(31, 54, 84, .08);
+      outline: none;
     }
 
     .profile-chip span,
@@ -2790,6 +2806,72 @@
       font-size: 15px;
       color: #111827;
       line-height: 1.35;
+    }
+
+    .profile-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .profile-main em {
+      font-style: normal;
+      color: #456a9b;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .profile-share-line {
+      color: #667085;
+      font-size: 11px;
+    }
+
+    .profile-distribution {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .profile-distribution-row {
+      display: grid;
+      grid-template-columns: minmax(92px, 1fr) minmax(160px, 2fr) 72px;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #eef1f5;
+    }
+
+    .profile-distribution-row:last-child {
+      border-bottom: 0;
+    }
+
+    .profile-distribution-row .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #edf1f6;
+      overflow: hidden;
+    }
+
+    .profile-distribution-row .bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: #9db9df;
+    }
+
+    .profile-distribution-row strong {
+      color: #111827;
+      font-size: 13px;
+    }
+
+    .profile-distribution-row em {
+      justify-self: end;
+      font-style: normal;
+      color: #456a9b;
+      font-weight: 800;
+      font-size: 13px;
     }
 
     .quote-cards {
@@ -5720,6 +5802,9 @@
           });
         }
       });
+      document.querySelectorAll("[data-profile-index]").forEach(btn => {
+        btn.addEventListener("click", () => openProfileModal(btn.dataset.profileIndex));
+      });
       bindFeedbackFilters();
     }
 
@@ -6392,10 +6477,7 @@
         ["装修风格", /装修|风格|装饰/],
         ["购买渠道", /渠道|哪里买|在哪里买|电商|门店|平台/]
       ];
-      return configs.map(([label, pattern]) => ({
-        label,
-        value: topFieldValue(rows, mappings, pattern)
-      }));
+      return configs.map(([label, pattern]) => profileDistribution(rows, mappings, label, pattern));
     }
 
     function buildFrequentQuotes(rows, mappings) {
@@ -6453,6 +6535,83 @@
       const fields = mappings.filter(m => pattern.test(m.field)).map(m => m.field);
       const top = topCountItems(valuesForFields(rows, fields, true), 1)[0];
       return top ? top.name : "待识别";
+    }
+
+    function profileFields(mappings, pattern) {
+      return mappings
+        .filter(m => pattern.test(m.field) || pattern.test(m.originalField || ""))
+        .map(m => m.field);
+    }
+
+    function profileDistribution(rows, mappings, label, pattern) {
+      const fields = profileFields(mappings, pattern);
+      const counts = new Map();
+      let validTotal = 0;
+      rows.forEach(row => {
+        let values = valuesForRow(row, fields, true)
+          .map(value => normalizeProfileValue(value, label))
+          .filter(Boolean);
+        if (!values.length) {
+          const inferred = inferProfileValue(row, mappings, label);
+          if (inferred) values = [inferred];
+        }
+        values = [...new Set(values)];
+        if (!values.length) return;
+        validTotal += 1;
+        values.forEach(value => counts.set(value, (counts.get(value) || 0) + 1));
+      });
+      const options = [...counts.entries()]
+        .map(([name, count]) => ({
+          name,
+          count,
+          share: validTotal ? Math.round(count / validTotal * 100) : 0
+        }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"));
+      const top = options[0];
+      return {
+        label,
+        value: top?.name || "待识别",
+        count: top?.count || 0,
+        share: top?.share || 0,
+        validTotal,
+        total: rows.length,
+        options
+      };
+    }
+
+    function normalizeProfileValue(value, label = "") {
+      let text = String(value ?? "").replace(/\s+/g, " ").trim();
+      if (!text || /^(N\/A|\(空\)|\(跳过\)|跳过|空|\/|-|无|暂无|null|undefined)$/i.test(text)) return "";
+      text = text.replace(/^其他[:：]?\s*/, "").trim();
+      if (label.includes("性别")) {
+        if (/^男/.test(text)) return "男";
+        if (/^女/.test(text)) return "女";
+      }
+      return text.length > 28 ? `${text.slice(0, 28)}...` : text;
+    }
+
+    function inferProfileValue(row, mappings, label) {
+      const text = mappings.map(m => row[m.field]).join(" ");
+      if (label === "当前使用品牌") return jdExtractBrands(text)[0] || "";
+      const inferred = {
+        "社会身份": [
+          [/宝妈|妈妈|母婴|家长|父母|孩子|小孩|宝宝/, "母婴/儿童家庭"],
+          [/小学生|小学|写作业|学习桌|书桌/, "小学生家庭"],
+          [/白领|办公|工作|设计师|自用/, "办公/自用人群"]
+        ],
+        "家庭阶段": [
+          [/幼儿园|宝宝|小班|母婴/, "幼儿家庭"],
+          [/小学生|小学|写作业|学习/, "小学生家庭"],
+          [/两个孩子|二胎|家里两个娃/, "多孩家庭"]
+        ],
+        "购买场景": [
+          [/写作业|学习|看书|阅读|书桌/, "学习/阅读"],
+          [/客厅|卧室|房间|餐厅/, "家庭空间照明"],
+          [/画画|办公|工作/, "绘画/办公"]
+        ]
+      }[label] || [];
+      const hit = inferred.find(([regex]) => regex.test(text));
+      return hit ? hit[1] : "";
     }
 
     function valuesForFields(rows, fields, split = true) {
@@ -6517,12 +6676,51 @@
     function userProfileMarkup(profile = [], compact = false) {
       if (!profile.length) return cleanEmptyState("暂无用户画像", "导入含画像字段的问卷后生成");
       const items = compact ? profile.slice(0, 4) : profile;
-      return `<div class="profile-grid">${items.map(item => `
-        <div class="profile-chip">
+      return `<div class="profile-grid">${items.map((item, index) => {
+        const shareText = item.validTotal ? `${item.share}%` : "--";
+        const sampleText = item.validTotal ? `${formatNum(item.count)} / ${formatNum(item.validTotal)} 有效样本` : "暂无有效样本";
+        const tag = compact ? "div" : "button";
+        const attrs = compact ? "" : ` type="button" data-profile-index="${index}"`;
+        return `
+        <${tag} class="profile-chip"${attrs}>
           <span>${escapeHtml(item.label)}</span>
-          <strong>${escapeHtml(item.value || "待识别")}</strong>
+          <div class="profile-main"><strong>${escapeHtml(item.value || "待识别")}</strong><em>${shareText}</em></div>
+          <div class="profile-share-line">${sampleText}</div>
+        </${tag}>
+      `; }).join("")}</div>`;
+    }
+
+    function openProfileModal(index) {
+      const report = buildReport();
+      const item = report.userProfile?.[Number(index)];
+      if (!item) return;
+      const rows = item.options?.length ? item.options : [];
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="eyebrow">用户画像占比</div>
+            <h3>${escapeHtml(item.label)}</h3>
+            <p>按当前品类、产品和时间周期内的有效样本计算；同一条样本在同一画像模块下同一选项最多计 1 次。</p>
+          </div>
         </div>
-      `).join("")}</div>`;
+        <div class="quote-summary">
+          <div class="quote-summary-item"><span>主力选项</span><strong>${escapeHtml(item.value || "待识别")}</strong></div>
+          <div class="quote-summary-item"><span>主力占比</span><strong>${item.validTotal ? `${item.share}%` : "--"}</strong></div>
+          <div class="quote-summary-item"><span>有效样本</span><strong>${formatNum(item.validTotal || 0)}</strong></div>
+        </div>
+        ${rows.length ? `
+          <div class="profile-distribution">
+            ${rows.map(row => `
+              <div class="profile-distribution-row">
+                <strong>${escapeHtml(row.name)}</strong>
+                <div class="bar"><span style="width:${Math.max(2, row.share)}%;"></span></div>
+                <em>${row.share}% · ${formatNum(row.count)}</em>
+              </div>
+            `).join("")}
+          </div>
+        ` : cleanEmptyState("暂无可计算占比", "当前问卷未识别到该画像字段的有效选项")}
+        <div class="modal-footer"><div class="actions"><button class="btn primary" data-close-modal>知道了</button></div></div>
+      `, "modal-wide");
     }
 
     function frequentQuotesMarkup(quotes = [], compact = false) {
@@ -8261,10 +8459,7 @@
         ["当前使用品牌", /现在用|购买品牌|涉及品牌|灯具.*品牌/],
         ["购买场景", /场景|用途|使用|房间|书桌|客厅|卧室|学习|写作业/]
       ];
-      return configs.map(([label, pattern]) => ({
-        label,
-        value: jdProfileValue(rows, mappings, label, pattern)
-      }));
+      return configs.map(([label, pattern]) => profileDistribution(rows, mappings, label, pattern));
     }
 
     function jdProfileValue(rows, mappings, label, pattern) {
