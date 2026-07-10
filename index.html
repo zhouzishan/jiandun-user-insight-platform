@@ -2834,30 +2834,52 @@
       margin-top: 18px;
     }
 
-    .profile-modal .modal-scroll {
-      padding-bottom: 96px;
+    .profile-modal {
+      height: min(74dvh, 620px);
+      max-height: min(86dvh, 780px);
     }
 
-    .profile-modal .profile-distribution {
-      max-height: min(42dvh, 380px);
+    .profile-modal .modal-scroll {
+      height: 100%;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      gap: 0;
+    }
+
+    .profile-scroll-area {
+      min-height: 0;
       overflow-y: auto;
-      padding-right: 8px;
+      padding-right: 10px;
+      margin-top: 18px;
       overscroll-behavior: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
       scrollbar-color: #c9ced8 transparent;
     }
 
-    .profile-modal .profile-distribution::-webkit-scrollbar {
+    .profile-scroll-area::-webkit-scrollbar {
       width: 7px;
     }
 
-    .profile-modal .profile-distribution::-webkit-scrollbar-track {
+    .profile-scroll-area::-webkit-scrollbar-track {
       background: transparent;
     }
 
-    .profile-modal .profile-distribution::-webkit-scrollbar-thumb {
+    .profile-scroll-area::-webkit-scrollbar-thumb {
       background: #c9ced8;
       border-radius: 999px;
+    }
+
+    .profile-modal .profile-distribution {
+      margin-top: 0;
+    }
+
+    .profile-modal .modal-footer {
+      position: static;
+      margin: 14px calc(clamp(22px, 3vw, 34px) * -1) calc(clamp(22px, 3vw, 34px) * -1);
+      flex-shrink: 0;
     }
 
     .profile-distribution-row {
@@ -6734,17 +6756,19 @@
           <div class="quote-summary-item"><span>主力占比</span><strong>${item.validTotal ? `${item.share}%` : "--"}</strong></div>
           <div class="quote-summary-item"><span>有效样本</span><strong>${formatNum(item.validTotal || 0)}</strong></div>
         </div>
-        ${rows.length ? `
-          <div class="profile-distribution">
-            ${rows.map(row => `
-              <div class="profile-distribution-row">
-                <strong>${escapeHtml(row.name)}</strong>
-                <div class="bar"><span style="width:${Math.max(2, row.share)}%;"></span></div>
-                <em>${row.share}% · ${formatNum(row.count)}</em>
-              </div>
-            `).join("")}
-          </div>
-        ` : cleanEmptyState("暂无可计算占比", "当前问卷未识别到该画像字段的有效选项")}
+        <div class="profile-scroll-area">
+          ${rows.length ? `
+            <div class="profile-distribution">
+              ${rows.map(row => `
+                <div class="profile-distribution-row">
+                  <strong>${escapeHtml(row.name)}</strong>
+                  <div class="bar"><span style="width:${Math.max(2, row.share)}%;"></span></div>
+                  <em>${row.share}% · ${formatNum(row.count)}</em>
+                </div>
+              `).join("")}
+            </div>
+          ` : cleanEmptyState("暂无可计算占比", "当前问卷未识别到该画像字段的有效选项")}
+        </div>
         <div class="modal-footer"><div class="actions"><button class="btn primary" data-close-modal>知道了</button></div></div>
       `, "modal-wide profile-modal");
     }
