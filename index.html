@@ -2052,6 +2052,104 @@
       margin: 10px 0 10px;
     }
 
+    .insight-kpi-card {
+      display: grid;
+      align-content: start;
+      gap: 18px;
+    }
+
+    .hero-ranking {
+      border-top: 1px solid #e8ebef;
+      padding-top: 18px;
+    }
+
+    .concern-ranking-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .concern-ranking-source {
+      color: #697386;
+      font-size: 12px;
+      line-height: 1.55;
+      max-width: 360px;
+    }
+
+    .concern-ranking-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .concern-ranking-row {
+      display: grid;
+      grid-template-columns: 26px minmax(72px, 108px) minmax(0, 1fr) 70px;
+      gap: 10px;
+      align-items: center;
+      min-height: 34px;
+      font-size: 13px;
+      color: #101418;
+    }
+
+    .concern-ranking-index {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: #eef4ff;
+      color: #315c9d;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .concern-ranking-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .concern-ranking-count {
+      color: #496288;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .paper-mini .hero-ranking {
+      padding-top: 10px;
+      margin-top: 2px;
+    }
+
+    .paper-mini .concern-ranking-head {
+      margin-bottom: 8px;
+    }
+
+    .paper-mini .concern-ranking-source {
+      display: none;
+    }
+
+    .paper-mini .concern-ranking-list {
+      gap: 5px;
+    }
+
+    .paper-mini .concern-ranking-row {
+      grid-template-columns: 20px 56px minmax(0, 1fr) 44px;
+      min-height: 22px;
+      gap: 6px;
+      font-size: 10px;
+    }
+
+    .paper-mini .concern-ranking-index {
+      width: 18px;
+      height: 18px;
+      font-size: 9px;
+    }
+
     .priority-panel {
       min-height: 188px;
       display: grid;
@@ -5470,12 +5568,13 @@
               </div>
             </section>
 
-            <section class="card">
+            <section class="card insight-kpi-card">
               <div class="insight-kpis">
                 <div><div class="card-caption">综合满意度</div><div class="big">${report.hasData ? report.kpis.satisfaction : "--"}<span style="font-size:18px;">${report.hasData ? "/5" : ""}</span></div><div class="card-caption">导入后计算</div></div>
                 <div><div class="card-caption">推荐意愿</div><div class="big">${report.hasData ? report.kpis.recommend : "--"}<span style="font-size:20px;">${report.hasData ? "%" : ""}</span></div><div class="card-caption">导入后计算</div></div>
                 <div><div class="card-caption">负向反馈占比</div><div class="big">${report.hasData ? report.kpis.negative : "--"}<span style="font-size:20px;">${report.hasData ? "%" : ""}</span></div><div class="card-caption">导入后计算</div></div>
               </div>
+              ${concernRankingMarkup(report, "hero")}
             </section>
           </div>
 
@@ -5549,10 +5648,7 @@
 
           <div class="bottom-report-grid">
             <section class="card">
-              <div class="card-title" style="font-family:var(--sans);font-size:16px;">关注点排行 <span class="card-caption">（样本提及数）</span></div>
-              <div class="horizontal-bars">
-                ${report.hasData ? report.concerns.map(item => `<div class="horizontal-bar"><span>${item.name}</span><div class="score-bar"><div class="score-fill" style="width:${item.barWidth ?? Math.min(100, item.value * 8)}%;background:#aab3c2;"></div></div><strong>${item.value}</strong></div>`).join("") : cleanEmptyState("暂无关注点排行", "导入问卷后按提及率生成")}
-              </div>
+              ${concernRankingMarkup(report, "standard")}
             </section>
             <section class="card">
               <div class="card-title" style="font-family:var(--sans);font-size:16px;">AI 产品建议</div>
@@ -5582,12 +5678,13 @@
               <div class="card-title">核心结论</div>
               <div style="font-size:13px;line-height:1.55;">${report.hasData ? coreConclusionMarkup(report, true) : "暂无真实问卷数据，导入后生成报告内容。"}</div>
             </section>
-            <section class="card">
+            <section class="card insight-kpi-card">
               <div class="insight-kpis" style="padding:0;">
                 <div><div class="card-caption">综合满意度</div><div class="big">${report.hasData ? report.kpis.satisfaction : "--"}<span style="font-size:13px;">${report.hasData ? "/5" : ""}</span></div><div class="card-caption">导入后计算</div></div>
                 <div><div class="card-caption">推荐意愿</div><div class="big">${report.hasData ? report.kpis.recommend : "--"}<span style="font-size:14px;">${report.hasData ? "%" : ""}</span></div><div class="card-caption">导入后计算</div></div>
                 <div><div class="card-caption">负向反馈占比</div><div class="big">${report.hasData ? report.kpis.negative : "--"}<span style="font-size:14px;">${report.hasData ? "%" : ""}</span></div><div class="card-caption">导入后计算</div></div>
               </div>
+              ${concernRankingMarkup(report, "paper")}
             </section>
           </div>
           ${report.hasData ? `<div style="margin-top:8px;">${finalInsightMarkup(report.finalInsight, true)}</div>` : ""}
@@ -5607,7 +5704,7 @@
             <section class="card"><div class="card-title">品牌用户旅程满意情绪地图 <span class="card-caption">情绪值 0-100</span></div>${brandJourneyMapsMarkup(report.brandJourneyMaps, true)}<div class="legend-row">${faceGlyph(88)} 微笑 = 正向　${faceGlyph(72)} 平静 = 中性　${faceGlyph(58)} 担忧 = 风险</div></section>
           </div>
           <div class="bottom-report-grid" style="margin-top:8px;">
-            <section class="card"><div class="card-title">关注点排行</div><div class="horizontal-bars" style="gap:6px;margin-top:8px;">${report.hasData ? report.concerns.map(item => `<div class="horizontal-bar" style="grid-template-columns:70px 1fr 34px;font-size:11px;"><span>${item.name}</span><div class="score-bar"><div class="score-fill" style="width:${item.barWidth ?? Math.min(100, item.value * 8)}%;background:#aab3c2;"></div></div><strong>${item.value}</strong></div>`).join("") : cleanEmptyState("待生成", "导入后展示")}</div></section>
+            <section class="card">${concernRankingMarkup(report, "paper")}</section>
             <section class="card"><div class="card-title">AI 产品建议</div><div class="suggestion-list" style="gap:6px;margin-top:8px;">${[
               ...(report.hasData ? report.suggestions.map((item, index) => [index === 0 ? "sun" : index === 1 ? "tool" : "wifi", item.title, item.meta, `${item.level}优先级`]) : [])
             ].map(item => `<div class="suggestion-item"><span class="suggestion-icon">${smallIcon(item[0])}</span><div><strong>${item[1]}</strong><div class="card-caption">${item[2]}</div></div><span class="status-pill ${item[3].startsWith("高") ? "wait" : ""}">${item[3]}</span></div>`).join("") || cleanEmptyState("待生成", "导入后展示")}</div></section>
@@ -5629,6 +5726,40 @@
               <span class="conclusion-value">${escapeHtml(compact ? trimText(item.value, 64) : item.value)}</span>
             </div>
           `).join("")}
+        </div>
+      `;
+    }
+
+    function concernRankingMarkup(report, variant = "standard") {
+      const ranking = report.concernRanking || {};
+      const items = ranking.items || report.concerns || [];
+      const compact = variant === "paper";
+      const title = "关注点排序";
+      const source = "来源：选择品牌原因 / 最喜欢点 / 最希望改进点；同一样本同一关注点最多计 1 次";
+      const emptyDetail = ranking.questionCount
+        ? "这三类题目暂未识别到核心关注点"
+        : "未识别到“选择品牌原因 / 最喜欢点 / 最希望改进点”三类题目";
+      return `
+        <div class="${variant === "hero" || variant === "paper" ? "hero-ranking" : ""}">
+          <div class="concern-ranking-head">
+            <div>
+              <div class="card-title" style="font-family:var(--sans);font-size:${compact ? "14px" : "16px"};">${title}</div>
+              <div class="card-caption">${ranking.validSampleCount ? `${ranking.validSampleCount} 个样本参与排序` : "待识别样本"}</div>
+            </div>
+            <div class="concern-ranking-source">${source}</div>
+          </div>
+          ${items.length ? `
+            <div class="concern-ranking-list">
+              ${items.slice(0, compact ? 5 : 6).map((item, index) => `
+                <div class="concern-ranking-row">
+                  <span class="concern-ranking-index">${String(index + 1).padStart(2, "0")}</span>
+                  <span class="concern-ranking-name">${escapeHtml(item.name)}</span>
+                  <div class="score-bar"><div class="score-fill" style="width:${item.barWidth ?? 0}%;background:#aab3c2;"></div></div>
+                  <span class="concern-ranking-count">${item.value}人 · ${item.share}%</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : cleanEmptyState("暂无关注点排序", emptyDetail)}
         </div>
       `;
     }
@@ -7466,13 +7597,8 @@
       const opinionSampleGroups = jdGroupUnitsBySample(opinionUnits);
       const negativeSamples = opinionSampleGroups.filter(group => jdAverage(group.map(unit => unit.emotionScore ?? 3)) <= 2).length;
       const negative = rows.length ? clamp(Math.round(negativeSamples / Math.max(1, rows.length) * 100), 0, 100) : 0;
-      const concernRaw = topicScores
-        .map(stat => ({ name: stat.name, value: Math.max(0, Math.round(stat.mentionWeight)) }))
-        .filter(item => item.value > 0)
-        .sort((a, b) => b.value - a.value)
-        .slice(0, 6);
-      const maxConcern = Math.max(1, ...concernRaw.map(item => item.value));
-      const concerns = concernRaw.map(item => ({ ...item, barWidth: Math.round(item.value / maxConcern * 100) }));
+      const concernRanking = jdConcernRankingFromDecisionQuestions(rows, mappings);
+      const concerns = concernRanking.items;
       const pains = topicScores
         .filter(stat => stat.negativeWeight > 0 || stat.score < 68)
         .sort((a, b) => b.riskPriority - a.riskPriority)
@@ -7490,7 +7616,7 @@
       const rawFeedbackRecords = buildRawFeedbackRecords(rows, mappings);
       const journeyLow = [...journeyScores].sort((a, b) => a.score - b.score)[0];
       const effectiveSample = sampleEvidence.length;
-      const attentionRank = jdTopicKeywordPhrases(topicScores.slice(0, 3), detailBreakdown);
+      const attentionRank = jdConcernRankingPhrases(concerns, detailBreakdown) || jdTopicKeywordPhrases(topicScores.slice(0, 3), detailBreakdown);
       const bestKeywords = jdPriorityPhrases(best);
       const urgentKeywords = jdPriorityPhrases(urgent);
       const conclusionBrief = rows.length ? `综合${imports.length}份问卷、${effectiveSample}条有效样本。` : "";
@@ -7532,6 +7658,7 @@
         topicScores,
         journeyScores,
         concerns,
+        concernRanking,
         pains,
         detailBreakdown,
         finalInsight,
@@ -7740,6 +7867,56 @@
       return containsAny(text, topic.words);
     }
 
+    function jdConcernRankingFromDecisionQuestions(rows, mappings) {
+      const questionPattern = /当初.*选择.*品牌.*主要原因|选择.*品牌.*主要原因|主要原因.*品牌|最喜欢.*产品.*哪个点|最喜欢.*哪个点|希望.*改进.*产品.*哪个点|最希望.*改进|改进产品.*哪个点/;
+      const targetMappings = mappings.filter(mapping => questionPattern.test(jdCleanText(mapping.originalField || mapping.field)));
+      const decisionTopics = [
+        ...JD_TOPICS.map(topic => ({ key: topic.key, name: topic.name, words: topic.words, priority: topic.priority || 1 })),
+        { key: "brandTrust", name: "品牌信任", priority: 1.08, words: ["信任品牌", "品牌信任", "大牌", "知名", "口碑", "好评", "好评多", "网上好评", "小红书推荐", "朋友推荐", "导购推荐", "品牌"] },
+        { key: "function", name: "功能/模式", priority: 1, words: ["功能", "模式", "小夜灯", "记忆", "调光", "场景", "感应", "定时", "语音"] }
+      ];
+      const uniqueTopics = [...new Map(decisionTopics.map(topic => [topic.key, topic])).values()];
+      const counts = new Map(uniqueTopics.map(topic => [topic.key, 0]));
+      let validSampleCount = 0;
+
+      rows.forEach(row => {
+        const answers = targetMappings
+          .map(mapping => jdCleanAnswer(row[mapping.field]))
+          .filter(Boolean);
+        if (!answers.length) return;
+        validSampleCount += 1;
+        const sampleTextValue = answers.join(" ");
+        const sampleHits = new Set();
+        uniqueTopics.forEach(topic => {
+          if (containsAny(sampleTextValue, topic.words)) sampleHits.add(topic.key);
+        });
+        sampleHits.forEach(key => counts.set(key, (counts.get(key) || 0) + 1));
+      });
+
+      const rawItems = uniqueTopics
+        .map(topic => ({
+          key: topic.key,
+          name: topic.name,
+          value: counts.get(topic.key) || 0,
+          share: jdPercent(counts.get(topic.key) || 0, Math.max(1, validSampleCount)),
+          priority: topic.priority || 1
+        }))
+        .filter(item => item.value > 0)
+        .sort((a, b) => b.value - a.value || b.share - a.share || b.priority - a.priority || a.name.localeCompare(b.name, "zh-CN"))
+        .slice(0, 8);
+      const maxValue = Math.max(1, ...rawItems.map(item => item.value));
+      const items = rawItems.map(item => ({
+        ...item,
+        barWidth: Math.max(8, Math.round(item.value / maxValue * 100))
+      }));
+      return {
+        items,
+        questionCount: targetMappings.length,
+        validSampleCount,
+        sourceQuestions: targetMappings.map(mapping => mapping.originalField || mapping.field)
+      };
+    }
+
     function jdTopicStats(units, rows, mappings) {
       return JD_TOPICS.map(topic => {
         const relevant = units.filter(unit => jdMatchesTopic(unit.text, topic) || unit.topics?.includes(topic.key));
@@ -7916,6 +8093,17 @@
         })
         .filter(Boolean)
         .slice(0, 3)
+        .join("、");
+    }
+
+    function jdConcernRankingPhrases(items = [], detailBreakdown = {}) {
+      return items
+        .slice(0, 3)
+        .map(item => {
+          const reason = jdTopDetailReason(item.key, detailBreakdown);
+          const evidence = reason ? `，${reason}` : "";
+          return `${item.name}（${item.value}人，${item.share}%${evidence}）`;
+        })
         .join("、");
     }
 
