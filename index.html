@@ -4949,7 +4949,7 @@
         <div class="modal-header">
           <div class="eyebrow">用户原话证据</div>
           <h3>${title}</h3>
-          <p>以下内容来自当前产品已导入问卷中的开放题与文本反馈，用于解释该点位的情绪值和用户真实关注点。</p>
+          <p>以下内容来自当前产品已导入问卷中的开放题、文本反馈与评分题，用于解释该点位的情绪值和用户真实关注点。</p>
         </div>
         <div class="quote-summary">
           <div class="quote-summary-item"><span>分析对象</span><strong>${escapeHtml(name)}</strong></div>
@@ -4958,15 +4958,17 @@
         </div>
         ${quotes.length ? `
           <div class="quote-list">
-            ${quotes.map((quote, index) => `
+            ${quotes.map((quote, index) => {
+              const item = typeof quote === "string" ? { text: quote, meta: "来自开放题 / 文本反馈" } : quote;
+              return `
               <div class="quote">
                 <strong>${String(index + 1).padStart(2, "0")}</strong>
-                <div class="quote-meta">来自开放题 / 文本反馈</div>
-                <p>${escapeHtml(quote)}</p>
+                <div class="quote-meta">${escapeHtml(item.meta || "来自问卷反馈")}</div>
+                <p>${escapeHtml(item.text || "")}</p>
               </div>
-            `).join("")}
+            `}).join("")}
           </div>
-        ` : cleanEmptyState("暂无可展示原话", "导入含开放题的问卷后，会按该点位自动提取用户常提及的原话")}
+        ` : cleanEmptyState("暂无可展示原话", "导入含开放题或评分题的问卷后，会按该点位自动提取用户常提及的原话")}
         <div class="modal-footer"><div class="actions"><button class="btn primary" data-close-modal>知道了</button></div></div>
       `, "modal-wide quote-modal");
     }
@@ -6586,7 +6588,7 @@
     function journeyScore(stage, rows, mappings, texts) {
       let base = ratingScoreForWords(stage.words, rows, mappings);
       if (!base) base = stage.key === "install" ? 62 : 76;
-      const relevant = texts.filter(t => containsAny(t, stage.words));
+      const relevant = texts.filter(t => containsAny(t, stage.words) && !jdIsPreferenceJourneyQuestion(t, t));
       const pos = relevant.filter(t => containsAny(t, positiveWords)).length;
       const neg = relevant.filter(t => containsAny(t, negativeWords)).length;
       const score = clamp(Math.round(base + pos * 4 - neg * 7), 42, 94);
@@ -7324,7 +7326,8 @@
           const emotionScore = jdEmotionScore(question, answer, row, mappings);
           const sentiment = jdSentiment(question, answer, row, mappings);
           const topics = JD_TOPICS.filter(topic => jdMatchesTopic(text, topic)).map(topic => topic.key);
-          const journeys = JD_JOURNEYS.filter(stage => containsAny(text, stage.words)).map(stage => stage.key);
+          const preferenceJourney = jdIsPreferenceJourneyQuestion(question, answer);
+          const journeys = preferenceJourney ? [] : JD_JOURNEYS.filter(stage => containsAny(text, stage.words)).map(stage => stage.key);
           units.push({
             id: `${row.__importId || "imp"}_${rowIndex}_${units.length}`,
             rowIndex,
@@ -7344,7 +7347,8 @@
             sentiment,
             topics,
             journeys,
-            kind: jdUnitKind(question, answer)
+            kind: jdUnitKind(question, answer),
+            preferenceJourney
           });
         });
       });
@@ -7432,6 +7436,16 @@
       return "choice";
     }
 
+    function jdIsPreferenceJourneyQuestion(question, answer = "") {
+      const q = jdCleanText(question);
+      const a = jdCleanText(answer);
+      const text = `${q} ${a}`;
+      const hasJourneyWord = /环节|阶段|流程|旅程|体验/.test(text) && /第一次了解|了解|购买决策|开箱|安装|使用|初次使用|售后|客服|服务/.test(text);
+      const isPreferenceQuestion = /最关注|关注.*哪|在意|重视|看重|优先级|排序|排行|排名|排个序|选择.*环节|选.*环节|哪三个环节|前三|TOP|top/.test(q);
+      const isAnswerRanking = /->|→|＞|>|、|；|;/.test(a) && /安装|使用|开箱|售后|客服|服务|购买|了解/.test(a);
+      return hasJourneyWord && (isPreferenceQuestion || isAnswerRanking);
+    }
+
     function jdCleanText(value) {
       return String(value ?? "").replace(/\s+/g, " ").trim();
     }
@@ -7512,7 +7526,7 @@
     }
 
     function jdJourneyScore(stage, units, rows, mappings) {
-      const relevant = units.filter(unit => containsAny(unit.text, stage.words) || unit.journeys?.includes(stage.key));
+      const relevant = units.filter(unit => !unit.preferenceJourney && (containsAny(unit.text, stage.words) || unit.journeys?.includes(stage.key)));
       const sampleGroups = jdGroupUnitsBySample(relevant);
       const sampleScores = sampleGroups.map(group => jdAverage(group.map(unit => unit.emotionScore ?? jdEmotionScore(unit.question, unit.answer, unit.row, mappings))));
       const rating = ratingScoreForWords(stage.words, rows, mappings);
@@ -8027,21 +8041,73 @@
       }));
     }
 
-    function quoteWords(kind, name) {
-      const defs = kind === "journey" ? JD_JOURNEYS : JD_TOPICS;
-      return defs.find(item => item.name === name || name.includes(item.name))?.words || [name];
+    function quoteBaseKind(kind) {
+      return String(kind || "").includes("journey") ? "journey" : "topic";
     }
 
-    function quoteBank(kind, name) {
+    function quoteDefinition(kind, name) {
+      const defs = quoteBaseKind(kind) === "journey" ? JD_JOURNEYS : JD_TOPICS;
+      return defs.find(item => item.name === name || String(name || "").includes(item.name));
+    }
+
+    function quoteWords(kind, name) {
+      return quoteDefinition(kind, name)?.words || [name];
+    }
+
+    function jdIsRatingUnit(unit) {
+      return unit?.type === "评分" || (/满意度|体验|推荐|评分|打分|0-5|0~5|1-5|1~5|分/.test(unit?.question || "") && jdNumber(unit?.answer) > 0);
+    }
+
+    function quoteUnitMatches(unit, kind, name) {
+      const def = quoteDefinition(kind, name);
+      const words = def?.words || [name];
+      if (quoteBaseKind(kind) === "journey" && unit.preferenceJourney) return false;
+      const text = `${unit.text || ""} ${unit.dimension || ""} ${unit.type || ""}`;
+      if (containsAny(text, words)) return true;
+      if (!def?.key) return false;
+      return quoteBaseKind(kind) === "journey"
+        ? unit.journeys?.includes(def.key)
+        : unit.topics?.includes(def.key);
+    }
+
+    function quoteUnitMeta(unit) {
+      const type = jdIsRatingUnit(unit)
+        ? "来自评分题 / 用户评分点"
+        : (unit.kind === "open" || unit.kind === "summary")
+          ? "来自开放题 / 文本反馈"
+          : "来自问卷字段 / 结构化反馈";
+      const source = [unit.importName, unit.user].filter(Boolean).join(" · ");
+      return source ? `${type} · ${source}` : type;
+    }
+
+    function quoteEvidenceFromUnit(unit) {
+      return {
+        text: `${unit.question}：${unit.answer}`,
+        meta: quoteUnitMeta(unit)
+      };
+    }
+
+    function quoteBank(kind, name, scope = "") {
       const analysis = analysisDataForProduct();
-      const units = jdQuestionAnswerUnits(analysis.rows, analysis.mappings);
-      const words = quoteWords(kind, name);
-      return units
-        .filter(unit => unit.kind !== "meta")
-        .filter(unit => containsAny(unit.text, words))
-        .sort((a, b) => b.weight - a.weight || Math.abs(b.sentiment) - Math.abs(a.sentiment))
-        .map(unit => `${unit.question}：${unit.answer}`)
-        .filter((text, index, arr) => arr.indexOf(text) === index)
+      let rows = analysis.rows;
+      const mappings = analysis.mappings;
+      if (scope) {
+        const groups = jdBrandRowGroups(rows, mappings);
+        if (scope === "target") rows = groups.targetRows.map(item => item.row);
+        if (scope === "other") rows = groups.otherRows.map(item => item.row);
+      }
+      const units = jdQuestionAnswerUnits(rows, mappings).filter(unit => unit.kind !== "meta");
+      const matchedUnits = units.filter(unit => quoteUnitMatches(unit, kind, name));
+      const seen = new Set();
+      return matchedUnits
+        .sort((a, b) => Number(jdIsRatingUnit(b)) - Number(jdIsRatingUnit(a)) || b.weight - a.weight || Math.abs(b.sentiment) - Math.abs(a.sentiment))
+        .map(quoteEvidenceFromUnit)
+        .filter(item => {
+          const key = `${item.meta}_${item.text}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
         .slice(0, 12);
     }
 
