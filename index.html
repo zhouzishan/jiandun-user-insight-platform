@@ -2834,6 +2834,32 @@
       margin-top: 18px;
     }
 
+    .profile-modal .modal-scroll {
+      padding-bottom: 96px;
+    }
+
+    .profile-modal .profile-distribution {
+      max-height: min(42dvh, 380px);
+      overflow-y: auto;
+      padding-right: 8px;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #c9ced8 transparent;
+    }
+
+    .profile-modal .profile-distribution::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .profile-modal .profile-distribution::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .profile-modal .profile-distribution::-webkit-scrollbar-thumb {
+      background: #c9ced8;
+      border-radius: 999px;
+    }
+
     .profile-distribution-row {
       display: grid;
       grid-template-columns: minmax(92px, 1fr) minmax(160px, 2fr) 72px;
@@ -6720,7 +6746,7 @@
           </div>
         ` : cleanEmptyState("暂无可计算占比", "当前问卷未识别到该画像字段的有效选项")}
         <div class="modal-footer"><div class="actions"><button class="btn primary" data-close-modal>知道了</button></div></div>
-      `, "modal-wide");
+      `, "modal-wide profile-modal");
     }
 
     function frequentQuotesMarkup(quotes = [], compact = false) {
