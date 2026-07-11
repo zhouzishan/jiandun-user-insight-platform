@@ -5656,17 +5656,6 @@
             </section>
           </div>
 
-          <div class="bottom-report-grid">
-            <section class="card">
-              ${concernRankingMarkup(report, "standard")}
-            </section>
-            <section class="card">
-              <div class="card-title" style="font-family:var(--sans);font-size:16px;">AI 产品建议</div>
-              <div class="suggestion-list">
-                ${report.hasData ? report.suggestions.map((item, index) => `<div class="suggestion-item"><span class="suggestion-icon">${smallIcon(index === 0 ? "sun" : index === 1 ? "tool" : "wifi")}</span><div><strong>${item.title}</strong><div class="card-caption">${item.meta}</div></div><span class="status-pill ${item.level === "高" ? "wait" : ""}">${item.level}优先级</span></div>`).join("") : cleanEmptyState("暂无 AI 产品建议", "导入问卷后基于规则自动生成改进建议")}
-              </div>
-            </section>
-          </div>
         </div>
       `;
     }
@@ -5712,12 +5701,6 @@
           <div style="display:grid;grid-template-columns:.82fr 1.18fr;gap:8px;margin-top:8px;">
             <section class="card"><div class="card-title">品牌维度情绪地图 <span class="card-caption">情绪值 0-100</span></div>${brandEmotionMapsMarkup(report.brandEmotionMaps, true)}<div class="legend-row">${faceGlyph(88)} 微笑 = 正向　${faceGlyph(72)} 平静 = 中性　${faceGlyph(58)} 担忧 = 风险</div></section>
             <section class="card"><div class="card-title">品牌用户旅程满意情绪地图 <span class="card-caption">情绪值 0-100</span></div>${brandJourneyMapsMarkup(report.brandJourneyMaps, true)}<div class="legend-row">${faceGlyph(88)} 微笑 = 正向　${faceGlyph(72)} 平静 = 中性　${faceGlyph(58)} 担忧 = 风险</div></section>
-          </div>
-          <div class="bottom-report-grid" style="margin-top:8px;">
-            <section class="card">${concernRankingMarkup(report, "paper")}</section>
-            <section class="card"><div class="card-title">AI 产品建议</div><div class="suggestion-list" style="gap:6px;margin-top:8px;">${[
-              ...(report.hasData ? report.suggestions.map((item, index) => [index === 0 ? "sun" : index === 1 ? "tool" : "wifi", item.title, item.meta, `${item.level}优先级`]) : [])
-            ].map(item => `<div class="suggestion-item"><span class="suggestion-icon">${smallIcon(item[0])}</span><div><strong>${item[1]}</strong><div class="card-caption">${item[2]}</div></div><span class="status-pill ${item[3].startsWith("高") ? "wait" : ""}">${item[3]}</span></div>`).join("") || cleanEmptyState("待生成", "导入后展示")}</div></section>
           </div>
         </div>
       `;
@@ -5777,7 +5760,7 @@
     function renderExportPage() {
       const report = buildReport();
       const fileName = reportFileName(report);
-      const checked = ["核心结论", "最终洞察结论表", "核心竞争力（产品最优点）", "核心痛点（最急需改进点）", "优势与问题细分明细", "全量用户反馈明细", "用户画像", "用户经常提及的原话", "简顿品牌与其他品牌对比", "品牌维度情绪地图", "品牌用户旅程满意情绪地图", "关注点排行", "AI 产品建议"];
+      const checked = ["核心结论", "最终洞察结论表", "核心竞争力（产品最优点）", "核心痛点（最急需改进点）", "优势与问题细分明细", "全量用户反馈明细", "用户画像", "用户经常提及的原话", "简顿品牌与其他品牌对比", "品牌维度情绪地图", "品牌用户旅程满意情绪地图"];
       return `
         ${pageHead("", "报告导出中心", "导出内容与当前用户洞察报告保持一致，包含双情绪地图与完整决策模块",
           `<button class="btn primary" id="printReport">导出 PDF</button><button class="btn" onclick="window.print()">打印</button><button class="btn" id="copyShare">复制分享链接</button>`)}
@@ -5817,8 +5800,7 @@
               ["06", "全量反馈", "逐条用户感受与关注点"],
               ["07", "画像原话", "用户画像与真实原话证据"],
               ["08", "品牌对比", "简顿与其他品牌对比"],
-              ["09", "双情绪地图", "产品维度+旅程满意情绪"],
-              ["10", "产品建议", "AI产品建议与下一步动作"]
+              ["09", "双情绪地图", "产品维度+旅程满意情绪"]
             ].map(item => `<div class="structure-step"><strong>${item[0]}</strong><div><strong>${item[1]}</strong><div class="card-caption" style="font-size:11px;">${item[2]}</div></div></div>`).join("")}
           </div>
         </section>
