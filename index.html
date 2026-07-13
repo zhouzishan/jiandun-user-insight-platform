@@ -2278,6 +2278,56 @@
       padding: 9px 10px;
     }
 
+    .emotion-evidence-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .emotion-evidence-box {
+      border: 1px solid #e6e9ef;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .72);
+      padding: 9px 10px;
+      min-width: 0;
+    }
+
+    .emotion-evidence-box strong {
+      display: block;
+      color: #111827;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .emotion-mini-bars {
+      display: grid;
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .emotion-mini-row {
+      display: grid;
+      grid-template-columns: 42px 1fr 34px;
+      gap: 7px;
+      align-items: center;
+      color: #667085;
+      font-size: 11px;
+    }
+
+    .emotion-mini-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #edf1f5;
+      overflow: hidden;
+    }
+
+    .emotion-mini-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: #aab3c2;
+    }
+
     .paper-mini .brand-emotion-stack {
       gap: 8px;
       margin-top: 8px;
@@ -2290,6 +2340,23 @@
 
     .paper-mini .brand-emotion-head strong {
       font-size: 12px;
+    }
+
+    .paper-mini .emotion-evidence-summary {
+      grid-template-columns: 1fr;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .paper-mini .emotion-evidence-box {
+      padding: 6px 7px;
+      border-radius: 8px;
+    }
+
+    .paper-mini .emotion-mini-row {
+      grid-template-columns: 34px 1fr 28px;
+      gap: 5px;
+      font-size: 9px;
     }
 
     .emotion-tile {
@@ -5122,6 +5189,7 @@
             <strong>${escapeHtml(item.label)}</strong>
             <span class="card-caption">${formatNum(item.count || 0)} 份样本</span>
           </div>
+          ${emotionEvidenceSummaryMarkup(item, compact)}
           ${productEmotionTiles(item.items || [], compact, {
             quoteKind: "brand-topic",
             quoteScope: scope,
@@ -5131,6 +5199,36 @@
         </div>
       `;
       return `<div class="brand-emotion-stack">${renderPanel(maps.target, "target")}${renderPanel(maps.other, "other", "other")}</div>`;
+    }
+
+    function emotionEvidenceSummaryMarkup(item = {}, compact = false) {
+      const rating = item.ratingSummary || {};
+      const open = item.openSummary || {};
+      const openTotal = Math.max(1, open.total || 0);
+      const rows = [
+        ["正向", open.positive || 0, "#7aa28b"],
+        ["负向", open.negative || 0, "#c36b3d"],
+        ["中性", open.neutral || 0, "#aab3c2"],
+        ["混合", open.mixed || 0, "#8aa8d6"]
+      ];
+      return `
+        <div class="emotion-evidence-summary">
+          <div class="emotion-evidence-box">
+            <strong>评分题数据</strong>
+            <div class="card-caption">${rating.count ? `平均 ${rating.avg}/5 · 满意 ${rating.satisfaction}% · ${rating.count} 条评分` : "暂无评分题数据"}</div>
+            ${rating.count && !compact ? `<div class="emotion-mini-bars">${(rating.distribution || []).map((count, index) => `
+              <div class="emotion-mini-row"><span>${index + 1}分</span><span class="emotion-mini-track"><span class="emotion-mini-fill" style="width:${Math.round(count / Math.max(1, rating.count) * 100)}%;background:#8aa8d6;"></span></span><span>${count}</span></div>
+            `).join("")}</div>` : ""}
+          </div>
+          <div class="emotion-evidence-box">
+            <strong>开放性原声</strong>
+            <div class="card-caption">${open.total ? `${open.total} 名用户 · 按产品体验原声统计` : "暂无有效开放原声"}</div>
+            ${open.total && !compact ? `<div class="emotion-mini-bars">${rows.map(([label, count, color]) => `
+              <div class="emotion-mini-row"><span>${label}</span><span class="emotion-mini-track"><span class="emotion-mini-fill" style="width:${Math.round(count / openTotal * 100)}%;background:${color};"></span></span><span>${count}人</span></div>
+            `).join("")}</div>` : ""}
+          </div>
+        </div>
+      `;
     }
 
     function brandJourneyMapsMarkup(maps, compact = false) {
@@ -5599,7 +5697,7 @@
                   <span class="status-pill done">优势识别</span>
                 </div>
                 <div class="priority-list">
-                  ${report.hasData ? report.best.map((item, i) => `<div class="priority-item"><span class="number-dot">${i + 1}</span><span><strong>${item.keyword || item.title}</strong><small>${item.meta}</small>${item.reason ? `<small class="priority-cause">核心证据：${item.reason}</small>` : ""}</span></div>`).join("") : cleanEmptyState("待生成最优点", "导入问卷后自动识别用户认可的优势")}
+                  ${report.hasData ? report.best.map((item, i) => `<div class="priority-item" tabindex="0" role="button" data-quote-kind="topic" data-quote-name="${escapeHtml(item.quoteName || item.keyword || item.title)}"><span class="number-dot">${i + 1}</span><span><strong>${item.keyword || item.title}</strong><small>${item.meta}</small>${item.reason ? `<small class="priority-cause">核心证据：${item.reason}</small>` : ""}</span></div>`).join("") : cleanEmptyState("待生成最优点", "导入问卷后自动识别用户认可的优势")}
                 </div>
               </div>
               <div style="color:#8cadde;">${smallIcon("trophy")}</div>
@@ -5612,7 +5710,7 @@
                   <span class="status-pill wait">高优先级</span>
                 </div>
                 <div class="priority-list">
-                  ${report.hasData ? report.urgent.map((item, i) => `<div class="priority-item"><span class="number-dot orange">${i + 1}</span><span><strong>${item.keyword || item.title}</strong><small>${item.meta}</small>${item.reason ? `<small class="priority-cause">核心证据：${item.reason}</small>` : ""}</span></div>`).join("") : cleanEmptyState("待生成急改点", "导入问卷后自动识别高频低满意问题")}
+                  ${report.hasData ? report.urgent.map((item, i) => `<div class="priority-item" tabindex="0" role="button" data-quote-kind="topic" data-quote-name="${escapeHtml(item.quoteName || item.keyword || item.title)}"><span class="number-dot orange">${i + 1}</span><span><strong>${item.keyword || item.title}</strong><small>${item.meta}</small>${item.reason ? `<small class="priority-cause">核心证据：${item.reason}</small>` : ""}</span></div>`).join("") : cleanEmptyState("待生成急改点", "导入问卷后自动识别高频低满意问题")}
                 </div>
               </div>
               <div style="color:#b85f2b;">${smallIcon("warning")}</div>
@@ -5688,8 +5786,8 @@
           </div>
           ${report.hasData ? `<div style="margin-top:8px;">${finalInsightMarkup(report.finalInsight, true)}</div>` : ""}
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-            <section class="card sky"><div class="card-title" style="color:#235cba;">产品最优点（核心竞争力）</div>${report.hasData ? report.best.map((item, i) => `<div class="priority-item" style="font-size:12px;"><span class="number-dot">${i + 1}</span><span><strong>${item.keyword || item.title}</strong><small>${item.meta}</small>${item.reason ? `<small class="priority-cause">核心证据：${item.reason}</small>` : ""}</span></div>`).join("") : cleanEmptyState("待生成", "导入后展示")}</section>
-            <section class="card apricot"><div class="card-title" style="color:#a3481f;">最急需改进点（核心痛点）</div>${report.hasData ? report.urgent.map((item, i) => `<div class="priority-item" style="font-size:12px;"><span class="number-dot orange">${i + 1}</span><span><strong>${item.keyword || item.title}</strong><small>${item.meta}</small>${item.reason ? `<small class="priority-cause">核心证据：${item.reason}</small>` : ""}</span></div>`).join("") : cleanEmptyState("待生成", "导入后展示")}</section>
+            <section class="card sky"><div class="card-title" style="color:#235cba;">产品最优点（核心竞争力）</div>${report.hasData ? report.best.map((item, i) => `<div class="priority-item" style="font-size:12px;" tabindex="0" role="button" data-quote-kind="topic" data-quote-name="${escapeHtml(item.quoteName || item.keyword || item.title)}"><span class="number-dot">${i + 1}</span><span><strong>${item.keyword || item.title}</strong><small>${item.meta}</small>${item.reason ? `<small class="priority-cause">核心证据：${item.reason}</small>` : ""}</span></div>`).join("") : cleanEmptyState("待生成", "导入后展示")}</section>
+            <section class="card apricot"><div class="card-title" style="color:#a3481f;">最急需改进点（核心痛点）</div>${report.hasData ? report.urgent.map((item, i) => `<div class="priority-item" style="font-size:12px;" tabindex="0" role="button" data-quote-kind="topic" data-quote-name="${escapeHtml(item.quoteName || item.keyword || item.title)}"><span class="number-dot orange">${i + 1}</span><span><strong>${item.keyword || item.title}</strong><small>${item.meta}</small>${item.reason ? `<small class="priority-cause">核心证据：${item.reason}</small>` : ""}</span></div>`).join("") : cleanEmptyState("待生成", "导入后展示")}</section>
           </div>
           ${report.hasData ? `<div style="margin-top:8px;">${detailBreakdownMarkup(report.detailBreakdown, true)}</div>` : ""}
           ${report.hasData ? `<div style="margin-top:8px;">${rawFeedbackMarkup(report.rawFeedbackRecords, true)}</div>` : ""}
@@ -5713,7 +5811,7 @@
         <div class="conclusion-brief">${escapeHtml(report.conclusionBrief || "")}</div>
         <div class="conclusion-list">
           ${rows.map((item, index) => `
-            <div class="conclusion-row">
+            <div class="conclusion-row" ${item.quoteName ? `tabindex="0" role="button" data-quote-kind="${item.quoteKind || "topic"}" data-quote-name="${escapeHtml(item.quoteName)}"` : ""}>
               <span class="conclusion-num">${String(index + 1).padStart(2, "0")}</span>
               <span class="conclusion-label">${escapeHtml(item.label)}</span>
               <span class="conclusion-value">${escapeHtml(compact ? trimText(item.value, 64) : item.value)}</span>
@@ -5728,10 +5826,10 @@
       const items = ranking.items || report.concerns || [];
       const compact = variant === "paper";
       const title = "关注点排序";
-      const source = "来源：选择品牌原因 / 最喜欢点 / 最希望改进点；同一样本同一关注点最多计 1 次";
+      const source = ranking.sourceText || "来源：所有有效开放性回答；按用户去重，同一用户同一关注点最多计 1 次";
       const emptyDetail = ranking.questionCount
         ? "这三类题目暂未识别到核心关注点"
-        : "未识别到“选择品牌原因 / 最喜欢点 / 最希望改进点”三类题目";
+        : "未识别到有效开放性回答中的核心关注点";
       return `
         <div class="${variant === "hero" || variant === "paper" ? "hero-ranking" : ""}">
           <div class="concern-ranking-head">
@@ -5744,7 +5842,7 @@
           ${items.length ? `
             <div class="concern-ranking-list">
               ${items.slice(0, compact ? 5 : 6).map((item, index) => `
-                <div class="concern-ranking-row">
+                <div class="concern-ranking-row" tabindex="0" role="button" data-quote-kind="topic" data-quote-name="${escapeHtml(item.name)}">
                   <span class="concern-ranking-index">${String(index + 1).padStart(2, "0")}</span>
                   <span class="concern-ranking-name">${escapeHtml(item.name)}</span>
                   <div class="score-bar"><div class="score-fill" style="width:${item.barWidth ?? 0}%;background:#aab3c2;"></div></div>
@@ -6370,7 +6468,7 @@
         return {
           index: index + 1,
           source: firstValueByPattern(row, mappings, /渠道|来源|聊天目的|__sheetName/) || row.__sheetName || "问卷",
-          user: firstValueByPattern(row, mappings, /用户昵称|昵称|用户ip|地区|城市|所在/) || `用户${index + 1}`,
+          user: firstValueByPattern(row, mappings, /用户昵称|昵称|姓名|称呼/) || `用户${index + 1}`,
           brand: firstValueByPattern(row, mappings, /购买品牌|涉及品牌|品牌|现在用/) || "未识别",
           tags,
           content
@@ -7553,6 +7651,18 @@
         ]
       },
       {
+        key: "brandTrust", name: "品牌信任", priority: 1.08,
+        words: ["信任品牌", "品牌信任", "品牌", "大牌", "知名", "口碑", "好评", "好评多", "网上好评", "小红书推荐", "朋友推荐", "导购推荐", "质保", "保障"],
+        good: [
+          { name: "品牌信任与口碑降低决策风险", words: ["信任品牌", "品牌信任", "大牌", "知名", "口碑", "好评", "好评多", "网上好评", "朋友推荐", "推荐"] },
+          { name: "质保与服务承诺增强长期安全感", words: ["质保", "保障", "售后", "服务", "包拆旧"] }
+        ],
+        risk: [
+          { name: "品牌信任不足或口碑证据不够", words: ["不信任", "没听过", "小品牌", "担心", "不放心", "口碑少"] },
+          { name: "品牌溢价与体验证据不匹配", words: ["不值", "性价比低", "贵", "太贵", "价格高"] }
+        ]
+      },
+      {
         key: "material", name: "材质/质感", priority: .92,
         words: ["质感", "材质", "做工", "铝", "铝材", "铁皮", "灯珠", "电源", "结构", "面板", "菱晶", "亚克力", "普瑞"],
         good: [
@@ -7586,7 +7696,8 @@
     ];
 
     const JD_POSITIVE = ["满意", "符合", "喜欢", "好看", "漂亮", "高级", "舒服", "舒适", "不刺眼", "不眩光", "不频闪", "不累眼", "够亮", "足够亮", "完全够", "基本够", "方便", "简单", "好用", "稳定", "顺手", "不错", "有保障", "质保", "服务好", "专业", "超薄", "贴顶", "无缝", "可调", "简约", "大气", "包拆旧", "质感好", "全程帮助", "推荐"];
-    const JD_NEGATIVE = ["不满意", "不符合", "不太符合", "希望改进", "改进", "不够", "偏暗", "太暗", "不亮", "刺眼", "眩光", "频闪", "掉线", "断连", "连不上", "不好用", "不灵敏", "复杂", "麻烦", "不清楚", "看不懂", "贵", "太贵", "厚", "缝隙", "掉落", "危险", "踩雷", "不推荐", "拉胯", "质感差", "售后差", "慢", "问题", "差"];
+    const JD_NEGATIVE = ["不满意", "不符合", "不太符合", "希望改进", "改进", "不够", "没有想象中", "不如预期", "偏暗", "太暗", "不亮", "刺眼", "眩光", "频闪", "掉线", "断连", "连不上", "不好用", "不灵敏", "复杂", "麻烦", "不清楚", "看不懂", "贵", "太贵", "厚", "缝隙", "不平", "不服帖", "掉落", "危险", "踩雷", "不推荐", "拉胯", "质感差", "售后差", "慢", "问题", "差"];
+    const JD_SAFETY_RISK_WORDS = ["危险", "掉落", "脱落", "漏电", "起火", "烧坏", "烧了", "防坠", "砸", "掉下来", "松动", "触电", "安全隐患"];
 
     function buildReport() {
       const analysis = analysisDataForProduct();
@@ -7596,6 +7707,8 @@
       const units = jdQuestionAnswerUnits(rows, mappings);
       const sampleEvidence = jdBuildSampleEvidence(rows, mappings, units);
       const opinionUnits = units.filter(unit => unit.kind !== "meta");
+      const openUnits = jdEffectiveOpenUnits(opinionUnits);
+      const openSampleCount = jdGroupUnitsBySample(openUnits).length;
       const topicStats = jdTopicStats(opinionUnits, rows, mappings);
       const topicScores = topicStats
         .map(stat => ({ ...stat, score: stat.score }))
@@ -7605,10 +7718,9 @@
       const best = detailBreakdown.good.slice(0, 3).map(group => jdPriorityCard(group, "good"));
       const urgent = detailBreakdown.risk.slice(0, 3).map(group => jdPriorityCard(group, "risk"));
       const avgSatisfaction = jdAvgRating(rows, mappings, opinionUnits);
-      const opinionSampleGroups = jdGroupUnitsBySample(opinionUnits);
-      const negativeSamples = opinionSampleGroups.filter(group => jdAverage(group.map(unit => unit.emotionScore ?? 3)) <= 2).length;
-      const negative = rows.length ? clamp(Math.round(negativeSamples / Math.max(1, rows.length) * 100), 0, 100) : 0;
-      const concernRanking = jdConcernRankingFromDecisionQuestions(rows, mappings);
+      const openEmotionSummary = jdOpenSentimentSummary(openUnits);
+      const negative = openEmotionSummary.total ? clamp(Math.round(openEmotionSummary.negative / Math.max(1, openEmotionSummary.total) * 100), 0, 100) : 0;
+      const concernRanking = jdConcernRankingFromTopicStats(topicScores, openSampleCount);
       const concerns = concernRanking.items;
       const pains = topicScores
         .filter(stat => stat.negativeWeight > 0 || stat.score < 68)
@@ -7626,21 +7738,22 @@
       const brandJourneyMaps = buildBrandJourneyMaps(rows, mappings, opinionUnits);
       const rawFeedbackRecords = buildRawFeedbackRecords(rows, mappings);
       const journeyLow = [...journeyScores].sort((a, b) => a.score - b.score)[0];
-      const effectiveSample = sampleEvidence.length;
+      const effectiveSample = openSampleCount || sampleEvidence.length;
       const attentionRank = jdConcernRankingPhrases(concerns, detailBreakdown) || jdTopicKeywordPhrases(topicScores.slice(0, 3), detailBreakdown);
       const bestKeywords = jdPriorityPhrases(best);
       const urgentKeywords = jdPriorityPhrases(urgent);
-      const conclusionBrief = rows.length ? `综合${imports.length}份问卷、${effectiveSample}条有效样本。` : "";
+      const conclusionBrief = rows.length ? `基于${imports.length}份问卷、${effectiveSample}名有效开放回答用户的初步发现。` : "";
       const conclusionItems = rows.length ? [
-        { label: "核心决策关键词", value: attentionRank || "待识别" },
-        { label: "核心竞争力", value: bestKeywords || "待识别" },
-        { label: "核心痛点", value: urgentKeywords || "待识别" },
-        { label: "旅程低点", value: `${journeyLow?.name || "安装过程"}是最需要优先修复的情绪下探点` }
+        { label: "用户关注点TOP", value: attentionRank || "待识别", quoteName: concerns[0]?.name || "" },
+        { label: "产品优势TOP", value: bestKeywords || "待识别", quoteName: best[0]?.quoteName || best[0]?.keyword || "" },
+        { label: "核心问题TOP", value: urgentKeywords || "待识别", quoteName: urgent[0]?.quoteName || urgent[0]?.keyword || "" },
+        { label: "用户整体情绪", value: openEmotionSummary.total ? `开放原声：正向${openEmotionSummary.positive}人、负向${openEmotionSummary.negative}人、中性${openEmotionSummary.neutral}人、混合${openEmotionSummary.mixed}人` : "待识别", quoteName: concerns[0]?.name || "" },
+        { label: "产品优化建议", value: urgent[0] ? `优先处理${urgent[0].keyword || urgent[0].title}：${urgent[0].reason}` : "待识别", quoteName: urgent[0]?.quoteName || urgent[0]?.keyword || "" }
       ] : [];
       const finalInsight = jdBuildFinalInsight({
         rows,
         mappings,
-        units: opinionUnits,
+        units: openUnits,
         topicScores,
         journeyScores,
         brandComparison,
@@ -7652,10 +7765,11 @@
         categoryName: categoryName(state.activeCategoryId),
         productName: productName(state.activeProductId),
         sampleSize: effectiveSample,
+        openSampleSize: openSampleCount,
         importCount: imports.length,
         sourceFiles: imports.map(item => item.fileName),
         conclusion: rows.length
-          ? `综合${imports.length}份问卷、${effectiveSample}条有效样本。当前${productName(state.activeProductId)}的核心决策关键词是：${attentionRank || "待识别"}；核心竞争力是：${bestKeywords || "待识别"}；核心痛点是：${urgentKeywords || "待识别"}；用户旅程中${journeyLow?.name || "安装过程"}是最需要优先修复的情绪下探点。`
+          ? `基于${imports.length}份问卷、${effectiveSample}名有效开放回答用户的初步发现。当前${productName(state.activeProductId)}的用户关注点TOP为：${attentionRank || "待识别"}；产品优势TOP为：${bestKeywords || "待识别"}；核心问题TOP为：${urgentKeywords || "待识别"}。`
           : "当前筛选条件下暂无问卷数据，请先导入问卷或切换时间周期。",
         conclusionBrief,
         conclusionItems,
@@ -7684,13 +7798,13 @@
         analysisAudit: {
           imports: imports.length,
           rows: rows.length,
-          samples: sampleEvidence.length,
+          samples: effectiveSample,
           questionCount: new Set(opinionUnits.map(unit => unit.question)).size,
-          qaCount: opinionUnits.length,
+          qaCount: openUnits.length,
           evidenceCount: rawFeedbackRecords.length,
           topicCount: topicScores.filter(item => item.mentionWeight > 0).length,
           topTopics: topicScores.slice(0, 5).map(item => item.name),
-          steps: ["加载项目背景与品牌/竞品上下文", "抽取每一个问题和每一个有效回复", "按灯具主题、情绪、旅程、品牌做深度归因", "用评分题、次数列、原话证据校准优先级", "输出可追溯结论、明细、原话和产品建议"]
+          steps: ["加载项目背景与品牌/竞品上下文", "只抽取用户真实填写的有效开放回答", "同一用户同一关注点去重计数", "按具体关注点分别判断正向、负向、中性和混合情绪", "输出可点击追溯原声的初步发现、明细和产品建议"]
         }
       };
     }
@@ -7700,7 +7814,7 @@
       rows.forEach((row, rowIndex) => {
         const rowWeight = jdRowWeight(row, mappings);
         const brand = jdExtractBrandsFromRow(row, mappings)[0] || "";
-        const user = firstValueByPattern(row, mappings, /用户昵称|昵称|用户ip|地区|城市|所在/) || `用户${rowIndex + 1}`;
+        const user = firstValueByPattern(row, mappings, /用户昵称|昵称|姓名|称呼/) || `用户${rowIndex + 1}`;
         const source = row.__importName || row.__sheetName || "问卷";
         const summaryUnit = jdSummaryUnit(row, mappings, rowIndex, rowWeight, user, brand, source);
         if (summaryUnit) units.push(summaryUnit);
@@ -7711,7 +7825,7 @@
           const text = `${question}：${answer}`;
           const emotionScore = jdEmotionScore(question, answer, row, mappings);
           const sentiment = jdSentiment(question, answer, row, mappings);
-          const topics = JD_TOPICS.filter(topic => jdMatchesTopic(text, topic)).map(topic => topic.key);
+          const topics = JD_TOPICS.filter(topic => jdMatchesTopic(answer, topic)).map(topic => topic.key);
           const preferenceJourney = jdIsPreferenceJourneyQuestion(question, answer);
           const journeys = preferenceJourney ? [] : JD_JOURNEYS.filter(stage => containsAny(text, stage.words)).map(stage => stage.key);
           units.push({
@@ -7745,7 +7859,7 @@
       return rows.map((row, rowIndex) => {
         const sampleUnits = units.filter(unit => unit.rowIndex === rowIndex && unit.kind !== "meta");
         const brand = jdExtractBrandsFromRow(row, mappings)[0] || "";
-        const user = firstValueByPattern(row, mappings, /用户昵称|昵称|用户ip|地区|城市|所在/) || `用户${rowIndex + 1}`;
+      const user = firstValueByPattern(row, mappings, /用户昵称|昵称|姓名|称呼/) || `用户${rowIndex + 1}`;
         return {
           id: `${row.__importId || "imp"}_${rowIndex}`,
           rowIndex,
@@ -7796,8 +7910,8 @@
         weight: Math.max(1, rowWeight),
         emotionScore,
         sentiment,
-        topics: JD_TOPICS.filter(topic => jdMatchesTopic(`${text} ${context}`, topic)).map(topic => topic.key),
-        journeys: JD_JOURNEYS.filter(stage => containsAny(`${text} ${context}`, stage.words)).map(stage => stage.key),
+        topics: JD_TOPICS.filter(topic => jdMatchesTopic(content, topic)).map(topic => topic.key),
+        journeys: JD_JOURNEYS.filter(stage => containsAny(content, stage.words)).map(stage => stage.key),
         kind: "summary"
       };
     }
@@ -7816,9 +7930,9 @@
     }
 
     function jdUnitKind(question, answer) {
-      if (/性别|年龄|地区|城市|家庭|孩子|装修|渠道|购买|品牌|价格|瓦数|面积/.test(question)) return "profile";
       if (/序号|时间|来源|IP|总分|所用/.test(question)) return "meta";
-      if (/建议|改进|喜欢|说明|感受|内容|原话|总结|痛点/.test(question) || String(answer).length > 18) return "open";
+      if (/主要原因|选择.*原因|建议|改进|喜欢|说明|感受|内容|原话|总结|痛点|哪个点|哪一点|为什么|原因是什么/.test(question) || String(answer).length > 18) return "open";
+      if (/性别|年龄|地区|城市|家庭|孩子|装修|渠道|购买品牌|涉及品牌|现在用|目前用|价格|瓦数|面积|哪里买|在哪里买/.test(question)) return "profile";
       return "choice";
     }
 
@@ -7853,7 +7967,7 @@
 
     function jdToneSafeText(value) {
       return jdCleanText(value)
-        .replace(/不刺眼|不晃眼|不眩光|不频闪|不闪|不累眼|不伤眼|不压层高|不暗|不复杂|不麻烦|不掉线|无频闪|无眩光|无缝|够亮|足够亮|基本够|完全够/g, "");
+        .replace(/不刺眼|不晃眼|不眩光|不频闪|不闪|不累眼|不伤眼|不压层高|不暗|不复杂|不麻烦|不掉线|无频闪|无眩光|无缝|够亮|足够亮|基本够|完全够|没有问题|没问题/g, "");
     }
 
     function jdHasStrongPositiveTone(text) {
@@ -7861,22 +7975,22 @@
     }
 
     function jdHasPositiveTone(text) {
-      return jdHasStrongPositiveTone(text) || /满意|符合|喜欢|好看|漂亮|舒服|舒适|方便|好用|不错|可以|还行|够用|稳定|顺手|质保|有保障|可调|简约|大气|普瑞|光源好|色温/.test(text);
+      return jdHasStrongPositiveTone(text) || /满意|符合|喜欢|好看|漂亮|舒服|舒适|方便|好用|不错|可以|还行|够用|稳定|顺手|有保障|可调|简约|大气|光源好|质感好|值得|划算|省心|安心/.test(text);
     }
 
     function jdHasStrongNegativeTone(text) {
       const safe = jdToneSafeText(text);
-      return /退货|踩雷|不推荐|很差|太差|不能用|用不了|坏了|失望|差评|质量差|非常不满意|极不满意|不想用了/.test(safe);
+      return /退货|踩雷|不推荐|很差|太差|不能用|用不了|坏了|故障|失望|差评|质量差|非常不满意|极不满意|不想用了|安全隐患|危险/.test(safe);
     }
 
     function jdHasNegativeTone(text) {
       const safe = jdToneSafeText(text);
-      return /不满意|不符合|不太符合|不够|偏暗|太暗|不亮|刺眼|眩光|频闪|掉线|断连|连不上|不好用|不灵敏|不太行|不行|复杂|麻烦|不清楚|看不懂|贵|太贵|厚|缝隙|危险|拉胯|售后差|慢|问题|差/.test(safe);
+      return /不满意|不符合|不太符合|不够|不足|没有想象中|不如预期|偏暗|太暗|不亮|刺眼|眩光|反光|频闪|偏黄|太黄|偏白|太白|不自然|掉线|断连|连不上|不好用|不灵敏|不太行|不行|复杂|麻烦|不清楚|看不懂|贵|太贵|价格高|厚|缝隙|不平|不服帖|危险|拉胯|售后差|慢|问题|差|故障|坏了|不均匀|费劲|不稳定|不放心/.test(safe);
     }
 
     function jdHasSuggestionTone(text) {
       const safe = jdToneSafeText(text);
-      return /希望|改进|建议|有点|一般|不太|稍微|需要|最好|如果|但是|不过|再.*一点|可以再|更.*一点/.test(safe);
+      return /希望|优化|改进|建议|有点|一般|不太|稍微|需要|最好|如果|但是|不过|再.*一点|可以再|更.*一点/.test(safe);
     }
 
     function jdEmotionScore(question, answer, row, mappings) {
@@ -7914,6 +8028,93 @@
       if (score <= 2) return -1;
       if (score >= 4) return 1;
       return 0;
+    }
+
+    function jdIsInvalidOpenAnswer(answer) {
+      const text = jdCleanText(answer);
+      if (!text || /^\d+(\.\d+)?$/.test(text)) return true;
+      if (/^(无|没有|暂无|暂时没有|没了|无建议|没有建议|暂无建议|暂未使用|尚未使用|还没使用|还未使用|没用过|未使用|还没安装|还未安装|未安装|不知道|不清楚|跳过|无评价|暂无评价)$/i.test(text)) return true;
+      if (/^(还没|尚未|暂未).{0,6}(用|使用|安装|体验)/.test(text)) return true;
+      return false;
+    }
+
+    function jdEffectiveOpenUnits(units = []) {
+      return units
+        .filter(unit => unit && unit.kind === "open")
+        .filter(unit => !unit.preferenceJourney && !jdIsRatingUnit(unit))
+        .filter(unit => !jdIsInvalidOpenAnswer(unit.answer))
+        .filter(unit => {
+          const answer = jdCleanText(unit.answer);
+          const hasTopic = JD_TOPICS.some(topic => jdMatchesTopic(answer, topic));
+          const hasTone = jdHasPositiveTone(answer) || jdHasNegativeTone(answer) || jdHasSuggestionTone(answer);
+          return hasTopic || hasTone || unit.kind === "summary";
+        });
+    }
+
+    function jdAnswerClauses(answer) {
+      const text = jdCleanText(answer)
+        .replace(/但是|但|不过|然而|只是/g, "；$&")
+        .replace(/并且|而且|同时/g, "；");
+      return text.split(/[。！？!?；;，,\n\r]+/).map(item => item.trim()).filter(Boolean);
+    }
+
+    function jdTopicSentimentDetail(unit, topic) {
+      const answer = jdCleanText(unit.answer);
+      const clauses = jdAnswerClauses(answer);
+      let related = clauses.filter(part => jdMatchesTopic(part, topic));
+      if (!related.length && jdMatchesTopic(answer, topic)) related = [answer];
+      if (!related.length) {
+        return { related: false, label: "unrelated", score: 3, evidence: answer, positive: false, negative: false, neutral: false, mixed: false, safetyRisk: false, severity: 0 };
+      }
+      const scores = related.map(part => jdEmotionScore("", part, unit.row, null));
+      const positive = scores.some(score => score >= 4);
+      const negative = scores.some(score => score <= 2);
+      const neutral = !positive && !negative;
+      const mixed = positive && negative;
+      const safetyRisk = related.some(part => containsAny(part, JD_SAFETY_RISK_WORDS));
+      const minScore = Math.min(...scores);
+      const maxScore = Math.max(...scores);
+      const score = mixed ? 3 : negative ? minScore : positive ? maxScore : 3;
+      return {
+        related: true,
+        label: mixed ? "mixed" : negative ? "negative" : positive ? "positive" : "neutral",
+        score,
+        evidence: related.join("；"),
+        positive,
+        negative,
+        neutral,
+        mixed,
+        safetyRisk,
+        severity: negative ? clamp((5 - minScore) + (safetyRisk ? 2 : 0), 1, 7) : 0
+      };
+    }
+
+    function jdSampleKey(unit) {
+      return `${unit.importName || ""}_${unit.rowIndex}`;
+    }
+
+    function jdConcernRankingFromTopicStats(topicStats = [], validSampleCount = 0) {
+      const rawItems = topicStats
+        .filter(stat => stat.mentionWeight > 0)
+        .map(stat => ({
+          key: stat.key,
+          name: stat.name,
+          value: Math.round(stat.mentionWeight || 0),
+          share: jdPercent(stat.mentionWeight || 0, Math.max(1, validSampleCount)),
+          emotionStrength: Math.abs((stat.score || 60) - 60),
+          confidence: stat.confidence || 0,
+          score: Math.round(stat.priorityScore || 0),
+          barWidth: 0
+        }))
+        .sort((a, b) => b.value - a.value || b.share - a.share || b.emotionStrength - a.emotionStrength || b.confidence - a.confidence || a.name.localeCompare(b.name, "zh-CN"))
+        .slice(0, 8);
+      const maxValue = Math.max(1, ...rawItems.map(item => item.value));
+      return {
+        items: rawItems.map(item => ({ ...item, barWidth: Math.max(8, Math.round(item.value / maxValue * 100)) })),
+        questionCount: 0,
+        validSampleCount,
+        sourceText: "来源：所有有效开放性回答；按用户去重，同一用户同一关注点最多计 1 次"
+      };
     }
 
     function jdMatchesTopic(text, topic) {
@@ -7971,44 +8172,87 @@
     }
 
     function jdTopicStats(units, rows, mappings) {
+      const sourceUnits = jdEffectiveOpenUnits(units);
+      const denominator = Math.max(1, jdGroupUnitsBySample(sourceUnits).length);
       return JD_TOPICS.map(topic => {
-        const relevant = units.filter(unit => jdMatchesTopic(unit.text, topic) || unit.topics?.includes(topic.key));
-        const sampleGroups = jdGroupUnitsBySample(relevant);
-        const sampleScores = sampleGroups.map(group => jdAverage(group.map(unit => unit.emotionScore ?? jdEmotionScore(unit.question, unit.answer, unit.row, mappings))));
+        const relevant = [];
+        sourceUnits.forEach(unit => {
+          const detail = jdTopicSentimentDetail(unit, topic);
+          if (!detail.related) return;
+          relevant.push({
+            ...unit,
+            topicSentiment: detail.label,
+            topicScore: detail.score,
+            topicEvidence: detail.evidence,
+            topicSafetyRisk: detail.safetyRisk,
+            topicSeverity: detail.severity,
+            emotionScore: detail.score,
+            sentiment: detail.negative ? -1 : detail.positive ? 1 : 0
+          });
+        });
+        const bySample = new Map();
+        relevant.forEach(unit => {
+          const key = jdSampleKey(unit);
+          if (!bySample.has(key)) bySample.set(key, { units: [], positive: false, negative: false, neutral: false, mixed: false, safetyRisk: false, severity: 0, scoreValues: [] });
+          const sample = bySample.get(key);
+          sample.units.push(unit);
+          sample.positive = sample.positive || unit.topicSentiment === "positive" || unit.topicSentiment === "mixed";
+          sample.negative = sample.negative || unit.topicSentiment === "negative" || unit.topicSentiment === "mixed";
+          sample.neutral = sample.neutral || unit.topicSentiment === "neutral";
+          sample.mixed = sample.mixed || unit.topicSentiment === "mixed";
+          sample.safetyRisk = sample.safetyRisk || unit.topicSafetyRisk;
+          sample.severity = Math.max(sample.severity, unit.topicSeverity || 0);
+          sample.scoreValues.push(unit.topicScore ?? 3);
+        });
+        const sampleGroups = [...bySample.values()];
+        const sampleScores = sampleGroups.map(group => group.mixed ? 3 : jdAverage(group.scoreValues));
         const mentionCount = sampleGroups.length;
-        const positiveCount = sampleScores.filter(score => score >= 4).length;
-        const negativeCount = sampleScores.filter(score => score <= 2).length;
-        const neutralCount = Math.max(0, mentionCount - positiveCount - negativeCount);
-        const rating = ratingScoreForWords(topic.words, rows, mappings);
-        const emotionScore = sampleScores.length ? jdAverage(sampleScores) : rating ? rating / 20 : 3;
+        const positiveCount = sampleGroups.filter(group => group.positive).length;
+        const negativeCount = sampleGroups.filter(group => group.negative).length;
+        const mixedCount = sampleGroups.filter(group => group.mixed || (group.positive && group.negative)).length;
+        const neutralCount = Math.max(0, mentionCount - sampleGroups.filter(group => group.positive || group.negative || group.mixed).length);
+        const avgSeverity = sampleGroups.length ? jdAverage(sampleGroups.map(group => group.severity || 0)) : 0;
+        const highRisk = sampleGroups.some(group => group.safetyRisk);
+        const emotionScore = sampleScores.length ? jdAverage(sampleScores) : 3;
         const score = clamp(Math.round(emotionScore * 20), 0, 100);
-        const priorityScore = mentionCount * topic.priority + negativeCount * 1.6 + (100 - score) * .18;
-        const advantagePriority = positiveCount * 7 + mentionCount * .18 + score * .12 - negativeCount * .85;
-        const painPriority = negativeCount * 4.2 + mentionCount * .7 + (100 - score) * .42;
+        const mentionRate = jdPercent(mentionCount, denominator);
+        const confidence = clamp(Math.round(Math.min(1, mentionCount / Math.max(3, Math.sqrt(denominator) + 1)) * 100), 0, 100);
+        const positivePurity = jdPercent(positiveCount, Math.max(1, mentionCount));
+        const negativeRate = jdPercent(negativeCount, denominator);
+        const priorityScore = mentionCount * 10 + mentionRate * .8 + Math.abs(score - 60) * .12 + confidence * .12;
+        const advantagePriority = positiveCount * 12 + positivePurity * .55 + (topic.priority || 1) * 8 + confidence * .16 - negativeCount * 2;
+        const painPriority = negativeCount * 13 + negativeRate * .7 + avgSeverity * 9 + (100 - score) * .22 + confidence * .14 + (highRisk ? 45 : 0);
         return {
           key: topic.key,
           name: topic.name,
           score,
           emotionScore,
           mentionWeight: mentionCount,
+          mentionRate,
           positiveWeight: positiveCount,
           negativeWeight: negativeCount,
+          mixedWeight: mixedCount,
           neutralWeight: neutralCount,
-          riskPriority: negativeCount * 2 + (100 - score) * .32 + mentionCount * .3,
+          positivePurity,
+          negativeRate,
+          confidence,
+          severity: avgSeverity,
+          highRisk,
+          riskPriority: negativeCount * 2 + (100 - score) * .32 + mentionCount * .3 + (highRisk ? 45 : 0),
           advantagePriority,
           painPriority,
           priorityScore,
-          evidence: relevant.sort((a, b) => Math.abs((b.emotionScore ?? 3) - 3) - Math.abs((a.emotionScore ?? 3) - 3) || b.answer.length - a.answer.length).slice(0, 8)
+          evidence: relevant.sort((a, b) => Math.abs((b.topicScore ?? 3) - 3) - Math.abs((a.topicScore ?? 3) - 3) || b.answer.length - a.answer.length).slice(0, 12)
         };
       });
     }
 
     function jdJourneyScore(stage, units, rows, mappings) {
-      const relevant = units.filter(unit => !unit.preferenceJourney && (containsAny(unit.text, stage.words) || unit.journeys?.includes(stage.key)));
+      const sourceUnits = jdEffectiveOpenUnits(units);
+      const relevant = sourceUnits.filter(unit => containsAny(unit.answer, stage.words) || unit.journeys?.includes(stage.key));
       const sampleGroups = jdGroupUnitsBySample(relevant);
       const sampleScores = sampleGroups.map(group => jdAverage(group.map(unit => unit.emotionScore ?? jdEmotionScore(unit.question, unit.answer, unit.row, mappings))));
-      const rating = ratingScoreForWords(stage.words, rows, mappings);
-      const emotionScore = sampleScores.length ? jdAverage(sampleScores) : rating ? rating / 20 : 3;
+      const emotionScore = sampleScores.length ? jdAverage(sampleScores) : 3;
       const score = clamp(Math.round(emotionScore * 20), 0, 100);
       return {
         ...stage,
@@ -8037,13 +8281,13 @@
 
     function jdBuildDetailBreakdown(topicStats, units) {
       const good = topicStats
-        .filter(stat => stat.positiveWeight > 0 || stat.score >= 78)
-        .sort((a, b) => b.positiveWeight - a.positiveWeight || b.advantagePriority - a.advantagePriority || b.mentionWeight - a.mentionWeight)
+        .filter(stat => stat.positiveWeight > 0)
+        .sort((a, b) => b.advantagePriority - a.advantagePriority || b.positiveWeight - a.positiveWeight || b.positivePurity - a.positivePurity)
         .slice(0, 4)
         .map(stat => jdTopicDetail(stat, "good", units));
       const risk = topicStats
-        .filter(stat => stat.negativeWeight > 0 || stat.score < 70)
-        .sort((a, b) => b.painPriority - a.painPriority || b.negativeWeight - a.negativeWeight || b.mentionWeight - a.mentionWeight)
+        .filter(stat => stat.negativeWeight > 0)
+        .sort((a, b) => b.painPriority - a.painPriority || b.negativeWeight - a.negativeWeight || b.severity - a.severity)
         .slice(0, 4)
         .map(stat => jdTopicDetail(stat, "risk", units));
       return { good, risk };
@@ -8052,14 +8296,13 @@
     function jdTopicDetail(stat, mode, units) {
       const topic = JD_TOPICS.find(item => item.key === stat.key);
       const defs = topic?.[mode] || [];
-      const relevant = units.filter(unit => jdMatchesTopic(unit.text, topic) || unit.topics?.includes(stat.key));
+      const relevant = (stat.evidence || []).filter(unit => mode === "good" ? unit.topicSentiment === "positive" || unit.topicSentiment === "mixed" : unit.topicSentiment === "negative" || unit.topicSentiment === "mixed");
       let rows = defs.map(def => {
         const matched = relevant.filter(unit => jdReasonMatches(unit, def, mode));
         return jdReasonRow(stat, def.name, matched, mode);
       }).filter(row => row.count > 0);
       if (!rows.length && relevant.length) {
-        const fallback = relevant.filter(unit => mode === "good" ? unit.sentiment >= 0 : unit.sentiment <= 0);
-        rows = [jdReasonRow(stat, mode === "good" ? "整体认可" : "整体不满", fallback.length ? fallback : relevant, mode)];
+        rows = [jdReasonRow(stat, mode === "good" ? "整体认可" : "整体不满", relevant, mode)];
       }
       rows = rows.sort((a, b) => b.count - a.count).slice(0, 5);
       const total = Math.round(stat.mentionWeight || rows.reduce((sum, row) => sum + row.count, 0));
@@ -8071,6 +8314,9 @@
         mentionWeight: stat.mentionWeight,
         positiveWeight: stat.positiveWeight,
         negativeWeight: stat.negativeWeight,
+        positivePurity: stat.positivePurity,
+        negativeRate: stat.negativeRate,
+        highRisk: stat.highRisk,
         advantagePriority: stat.advantagePriority,
         painPriority: stat.painPriority,
         total,
@@ -8097,7 +8343,7 @@
       return units
         .sort((a, b) => b.weight - a.weight)
         .map(unit => {
-          const answer = jdCleanText(unit.answer);
+          const answer = jdCleanText(unit.topicEvidence || unit.answer);
           if (!answer || /^\d+(\.\d+)?分?$/.test(answer)) return "";
           const text = answer.length > 46 ? `${answer.slice(0, 46)}...` : answer;
           return `${unit.question}：${text}`;
@@ -8114,15 +8360,18 @@
     function jdPriorityCard(group, mode) {
       const evidence = group.rows?.[0]?.content || "已有问卷证据";
       const isGood = mode === "good";
-      const label = isGood ? "核心竞争力" : "核心痛点";
-      const signal = isGood ? `${Math.round(group.positiveWeight || 0)}人认可` : `${Math.round(group.negativeWeight || 0)}人不认可`;
+      const label = isGood ? "产品优势" : "核心问题";
+      const signal = isGood
+        ? `${Math.round(group.positiveWeight || 0)}人正向 · 正向纯度${group.positivePurity || 0}%`
+        : `${Math.round(group.negativeWeight || 0)}人负向 · 负向率${group.negativeRate || 0}%${group.highRisk ? " · 高风险" : ""}`;
       const reason = group.topReason ? trimText(group.topReason, 22) : (isGood ? "用户正向反馈集中" : "用户负向反馈集中");
       return {
         title: group.name,
         keyword: group.name,
+        quoteName: group.name,
         reason,
         evidence: trimText(evidence, 72),
-        meta: `${label} · 样本提及 ${Math.round(group.total || group.mentionWeight || 0)} · ${signal} · 情绪值 ${group.score}`
+        meta: `${label} · 提及 ${Math.round(group.total || group.mentionWeight || 0)}人 · ${signal}`
       };
     }
 
@@ -8170,11 +8419,11 @@
     }
 
     function jdReasonMatches(unit, def, mode) {
-      const text = `${unit.question} ${unit.answer}`;
+      const text = `${unit.topicEvidence || unit.answer || ""}`;
       if (def.match === "areaBrightnessRisk") return jdAreaBrightnessRisk(text);
       if (!containsAny(text, def.words)) return false;
-      if (mode === "risk" && unit.sentiment > 0) return false;
-      if (mode === "good" && unit.sentiment < 0) return false;
+      if (mode === "risk" && !(unit.topicSentiment === "negative" || unit.topicSentiment === "mixed")) return false;
+      if (mode === "good" && !(unit.topicSentiment === "positive" || unit.topicSentiment === "mixed")) return false;
       return true;
     }
 
@@ -8194,6 +8443,7 @@
           smart: "把米家、遥控、色温调节说成场景价值，不只列功能",
           install: "沉淀安装顺畅案例，降低新客顾虑",
           service: "放大客服与售后保障，支撑品牌信任",
+          brandTrust: "把真实好评、质保承诺和品牌专业性转成可验证证据",
           price: "用长期护眼价值和质感解释溢价",
           material: "展示材质、结构和做工细节，提升价值感",
           height: "用厚度和贴顶效果解决层高焦虑"
@@ -8206,6 +8456,7 @@
         smart: "优先修复米家配对、掉线、遥控响应和墙壁开关记忆",
         install: "重做说明书、安装视频、孔位/配件防呆和防坠安全设计",
         service: "建立售后响应SOP、配件保障和问题闭环记录",
+        brandTrust: "补充真实用户案例、检测报告、质保细则和品牌专业背书",
         price: "建立不同价位价值锚点，避免用户只用价格判断",
         material: "把灯珠、电源、面板、结构透明化，防止用户因内部质感产生不信任",
         height: "对厚度、贴顶、吊顶适配做清晰标注和场景图"
@@ -8232,7 +8483,17 @@
         .filter(stat => stat.mentionWeight > 0 || stat.positiveWeight > 0 || stat.negativeWeight > 0)
         .map(stat => {
           const topic = JD_TOPICS.find(item => item.key === stat.key);
-          const relevant = units.filter(unit => topic && (jdMatchesTopic(unit.text, topic) || unit.topics?.includes(stat.key)));
+          const relevant = units.flatMap(unit => {
+            if (!topic) return [];
+            const detail = jdTopicSentimentDetail(unit, topic);
+            if (!detail.related && !unit.topics?.includes(stat.key)) return [];
+            return [{
+              ...unit,
+              topicSentiment: detail.label,
+              topicEvidence: detail.evidence,
+              topicScore: detail.score
+            }];
+          });
           const count = Math.max(1, Math.min(sample, jdUniqueWeightedCount(relevant, mappings) || Math.round(stat.mentionWeight)));
           return {
             key: stat.key,
@@ -8393,10 +8654,9 @@
 
     function finalInsightMarkup(insight, compact = false) {
       if (!insight?.topicRows?.length) {
-        return `<section class="card">${cleanEmptyState("暂无最终洞察结论", "导入问卷后会按TOP关注点、细分点和执行建议输出")}</section>`;
+        return `<section class="card">${cleanEmptyState("暂无最终洞察结论", "导入问卷后会按TOP关注点和细分点输出")}</section>`;
       }
       const topicRows = compact ? insight.topicRows.slice(0, 6).map(row => ({ ...row, details: row.details.slice(0, 3) })) : insight.topicRows;
-      const actions = compact ? insight.actions.slice(0, 4) : insight.actions;
       return `
         <section class="card final-insight-card">
           <div class="final-insight-title">
@@ -8424,16 +8684,6 @@
               <tbody>${finalInsightTableRows(topicRows)}</tbody>
             </table>
           </div>
-          ${actions.length ? `
-            <div class="final-action-title">产品与服务执行建议</div>
-            <div class="final-table-wrap">
-              <table class="final-action-table">
-                <colgroup><col style="width:18%;"><col style="width:20%;"><col></colgroup>
-                <thead><tr><th>负责方向</th><th>模块</th><th>建议</th></tr></thead>
-                <tbody>${finalActionRows(actions)}</tbody>
-              </table>
-            </div>
-          ` : ""}
         </section>
       `;
     }
@@ -8470,6 +8720,7 @@
         appearance: "外观/贴顶落差",
         eye: "护眼感知不足",
         price: "价格价值感不足",
+        brandTrust: "品牌信任证据不足",
         material: "材质质感风险",
         service: "售后响应风险",
         height: "层高压迫风险"
@@ -8490,9 +8741,7 @@
     }
 
     function buildRawFeedbackRecords(rows, mappings) {
-      const units = jdQuestionAnswerUnits(rows, mappings)
-        .filter(unit => unit.kind !== "meta")
-        .filter(unit => unit.answer && !/^\d+(\.\d+)?$/.test(unit.answer));
+      const units = jdEffectiveOpenUnits(jdQuestionAnswerUnits(rows, mappings));
       return units.map((unit, index) => ({
         index: index + 1,
         source: unit.importName || "问卷",
@@ -8505,17 +8754,21 @@
 
     function jdTagsForUnit(unit) {
       const tags = JD_TOPICS
-        .filter(topic => jdMatchesTopic(unit.text, topic))
-        .map(topic => ({ name: topic.name, risk: unit.sentiment < 0 }));
+        .map(topic => ({ topic, detail: jdTopicSentimentDetail(unit, topic) }))
+        .filter(item => item.detail.related)
+        .map(item => ({ name: item.topic.name, risk: item.detail.negative || item.detail.mixed }));
       if (!tags.length) tags.push({ name: unit.kind === "profile" ? "用户画像" : "综合反馈", risk: unit.sentiment < 0 });
       return tags.slice(0, 5);
     }
 
     function buildFrequentQuotes(rows, mappings) {
-      const units = jdQuestionAnswerUnits(rows, mappings)
-        .filter(unit => unit.kind === "open" || unit.kind === "summary")
-        .filter(unit => unit.answer.length >= 3)
-        .sort((a, b) => b.weight + Math.abs(b.sentiment) * 2 - (a.weight + Math.abs(a.sentiment) * 2));
+      const units = jdEffectiveOpenUnits(jdQuestionAnswerUnits(rows, mappings))
+        .map(unit => {
+          const topic = JD_TOPICS.find(topic => jdTopicSentimentDetail(unit, topic).related);
+          const detail = topic ? jdTopicSentimentDetail(unit, topic) : null;
+          return { ...unit, quoteTopic: topic?.name || "综合反馈", quoteTone: detail?.label || (unit.sentiment < 0 ? "negative" : unit.sentiment > 0 ? "positive" : "neutral"), topicEvidence: detail?.evidence || unit.answer, topicScore: detail?.score ?? unit.emotionScore };
+        })
+        .sort((a, b) => b.weight + Math.abs((b.topicScore ?? b.emotionScore ?? 3) - 3) * 2 - (a.weight + Math.abs((a.topicScore ?? a.emotionScore ?? 3) - 3) * 2));
       const seen = new Set();
       return units.filter(unit => {
         const key = `${unit.question}_${unit.answer}`;
@@ -8523,9 +8776,9 @@
         seen.add(key);
         return true;
       }).slice(0, 8).map(unit => ({
-        text: `${unit.question}：${unit.answer}`,
-        topic: JD_TOPICS.find(topic => jdMatchesTopic(unit.text, topic))?.name || "综合反馈",
-        tone: unit.sentiment < 0 ? "负向" : unit.sentiment > 0 ? "正向" : "中性",
+        text: `${unit.question}：${unit.topicEvidence || unit.answer}`,
+        topic: unit.quoteTopic,
+        tone: unit.quoteTone === "negative" ? "负向" : unit.quoteTone === "positive" ? "正向" : unit.quoteTone === "mixed" ? "混合" : "中性",
         weight: unit.weight
       }));
     }
@@ -8551,7 +8804,7 @@
       const def = quoteDefinition(kind, name);
       const words = def?.words || [name];
       if (quoteBaseKind(kind) === "journey" && unit.preferenceJourney) return false;
-      const text = `${unit.text || ""} ${unit.dimension || ""} ${unit.type || ""}`;
+      const text = `${unit.answer || ""}`;
       if (containsAny(text, words)) return true;
       if (!def?.key) return false;
       return quoteBaseKind(kind) === "journey"
@@ -8571,7 +8824,7 @@
 
     function quoteEvidenceFromUnit(unit) {
       return {
-        text: `${unit.question}：${unit.answer}`,
+        text: `${unit.question}：${unit.topicEvidence || unit.answer}`,
         meta: quoteUnitMeta(unit)
       };
     }
@@ -8585,8 +8838,17 @@
         if (scope === "target") rows = groups.targetRows.map(item => item.row);
         if (scope === "other") rows = groups.otherRows.map(item => item.row);
       }
-      const units = jdQuestionAnswerUnits(rows, mappings).filter(unit => unit.kind !== "meta");
-      const matchedUnits = units.filter(unit => quoteUnitMatches(unit, kind, name));
+      const units = jdEffectiveOpenUnits(jdQuestionAnswerUnits(rows, mappings));
+      const matchedUnits = units
+        .filter(unit => quoteUnitMatches(unit, kind, name))
+        .map(unit => {
+          const def = quoteDefinition(kind, name);
+          if (quoteBaseKind(kind) === "topic" && def) {
+            const detail = jdTopicSentimentDetail(unit, def);
+            if (detail.related) return { ...unit, topicEvidence: detail.evidence, topicSentiment: detail.label, emotionScore: detail.score };
+          }
+          return unit;
+        });
       const seen = new Set();
       return matchedUnits
         .sort((a, b) => Number(jdIsRatingUnit(b)) - Number(jdIsRatingUnit(a)) || b.weight - a.weight || Math.abs(b.sentiment) - Math.abs(a.sentiment))
@@ -8655,6 +8917,7 @@
     function jdBrandEmotionMetric(label, rowItems, units, mappings) {
       const rowIndexes = new Set(rowItems.map(item => item.index));
       const scopedUnits = (units || []).filter(unit => rowIndexes.has(unit.rowIndex));
+      const scopedRows = rowItems.map(item => item.row);
       const stats = jdTopicStats(scopedUnits, rowItems.map(item => item.row), mappings)
         .filter(stat => stat.mentionWeight > 0)
         .sort((a, b) => b.priorityScore - a.priorityScore || b.mentionWeight - a.mentionWeight)
@@ -8662,8 +8925,64 @@
       return {
         label,
         count: rowItems.length,
+        ratingSummary: jdRatingSummary(scopedRows, mappings),
+        openSummary: jdOpenSentimentSummary(jdEffectiveOpenUnits(scopedUnits)),
         items: stats
       };
+    }
+
+    function jdRatingSummary(rows, mappings) {
+      const ratingFields = mappings
+        .filter(m => /满意度|体验|推荐|评分|打分|0-5|0~5|1-5|1~5|分/.test(m.originalField || m.field))
+        .map(m => m.field);
+      const values = rows.flatMap(row => ratingFields.map(field => {
+        const value = jdNumber(row[field]);
+        if (!value) return null;
+        if (value <= 5) return clamp(value, 0, 5);
+        if (value <= 10) return clamp(value / 2, 0, 5);
+        if (value <= 100) return clamp(value / 20, 0, 5);
+        return null;
+      }).filter(value => Number.isFinite(value)));
+      const distribution = [1, 2, 3, 4, 5].map(score => values.filter(value => Math.round(value) === score).length);
+      return {
+        count: values.length,
+        avg: values.length ? jdAverage(values).toFixed(1) : "--",
+        satisfaction: values.length ? jdPercent(values.filter(value => value >= 4).length, values.length) : 0,
+        distribution
+      };
+    }
+
+    function jdOpenSentimentSummary(units = []) {
+      const bySample = jdGroupUnitsBySample(units);
+      const summary = { total: bySample.length, positive: 0, negative: 0, neutral: 0, mixed: 0 };
+      bySample.forEach(group => {
+        let hasPositive = false;
+        let hasNegative = false;
+        let hasNeutral = false;
+        group.forEach(unit => {
+          const details = JD_TOPICS
+            .map(topic => jdTopicSentimentDetail(unit, topic))
+            .filter(detail => detail.related);
+          if (!details.length) {
+            const score = jdEmotionScore("", unit.answer, unit.row, null);
+            if (score >= 4) hasPositive = true;
+            else if (score <= 2) hasNegative = true;
+            else hasNeutral = true;
+            return;
+          }
+          details.forEach(detail => {
+            if (detail.label === "positive") hasPositive = true;
+            else if (detail.label === "negative") hasNegative = true;
+            else if (detail.label === "mixed") { hasPositive = true; hasNegative = true; }
+            else hasNeutral = true;
+          });
+        });
+        if (hasPositive && hasNegative) summary.mixed += 1;
+        else if (hasNegative) summary.negative += 1;
+        else if (hasPositive) summary.positive += 1;
+        else if (hasNeutral) summary.neutral += 1;
+      });
+      return summary;
     }
 
     function buildBrandComparison(rows, mappings) {
