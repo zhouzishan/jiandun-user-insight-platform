@@ -7575,7 +7575,7 @@
       { key: "after", name: "售后服务", words: ["售后", "客服", "服务", "响应", "换新", "退货", "配件", "保障"] }
     ];
 
-    const JD_POSITIVE = ["满意", "符合", "喜欢", "好看", "漂亮", "高级", "舒服", "舒适", "不刺眼", "够亮", "完全够", "基本够", "方便", "简单", "好用", "稳定", "顺手", "不错", "有保障", "质感好", "全程帮助", "推荐"];
+    const JD_POSITIVE = ["满意", "符合", "喜欢", "好看", "漂亮", "高级", "舒服", "舒适", "不刺眼", "不眩光", "不频闪", "不累眼", "够亮", "足够亮", "完全够", "基本够", "方便", "简单", "好用", "稳定", "顺手", "不错", "有保障", "质保", "服务好", "专业", "超薄", "贴顶", "无缝", "可调", "简约", "大气", "包拆旧", "质感好", "全程帮助", "推荐"];
     const JD_NEGATIVE = ["不满意", "不符合", "不太符合", "希望改进", "改进", "不够", "偏暗", "太暗", "不亮", "刺眼", "眩光", "频闪", "掉线", "断连", "连不上", "不好用", "不灵敏", "复杂", "麻烦", "不清楚", "看不懂", "贵", "太贵", "厚", "缝隙", "掉落", "危险", "踩雷", "不推荐", "拉胯", "质感差", "售后差", "慢", "问题", "差"];
 
     function buildReport() {
@@ -7841,19 +7841,61 @@
       return match ? Number(match[0]) : 0;
     }
 
+    function jdToneSafeText(value) {
+      return jdCleanText(value)
+        .replace(/不刺眼|不晃眼|不眩光|不频闪|不闪|不累眼|不伤眼|不压层高|不暗|不复杂|不麻烦|不掉线|无频闪|无眩光|无缝|够亮|足够亮|基本够|完全够/g, "");
+    }
+
+    function jdHasStrongPositiveTone(text) {
+      return /非常满意|很满意|特别好|很好|强烈推荐|完全够|十分|超级|最喜欢|高级|质感好|不刺眼|不眩光|不累眼|全程帮助|服务好|超薄|贴顶|无缝|够亮|足够亮|专业|包拆旧/.test(text);
+    }
+
+    function jdHasPositiveTone(text) {
+      return jdHasStrongPositiveTone(text) || /满意|符合|喜欢|好看|漂亮|舒服|舒适|方便|好用|不错|可以|还行|够用|稳定|顺手|质保|有保障|可调|简约|大气|普瑞|光源好|色温/.test(text);
+    }
+
+    function jdHasStrongNegativeTone(text) {
+      const safe = jdToneSafeText(text);
+      return /退货|踩雷|不推荐|很差|太差|不能用|用不了|坏了|失望|差评|质量差|非常不满意|极不满意|不想用了/.test(safe);
+    }
+
+    function jdHasNegativeTone(text) {
+      const safe = jdToneSafeText(text);
+      return /不满意|不符合|不太符合|不够|偏暗|太暗|不亮|刺眼|眩光|频闪|掉线|断连|连不上|不好用|不灵敏|不太行|不行|复杂|麻烦|不清楚|看不懂|贵|太贵|厚|缝隙|危险|拉胯|售后差|慢|问题|差/.test(safe);
+    }
+
+    function jdHasSuggestionTone(text) {
+      const safe = jdToneSafeText(text);
+      return /希望|改进|建议|有点|一般|不太|稍微|需要|最好|如果|但是|不过|再.*一点|可以再|更.*一点/.test(safe);
+    }
+
     function jdEmotionScore(question, answer, row, mappings) {
-      const text = `${question} ${answer}`;
+      const questionText = jdCleanText(question);
+      const answerText = jdCleanText(answer);
+      const text = `${questionText} ${answerText}`;
       const value = jdNumber(answer);
-      if (/满意度|体验|推荐|评分|打分|0-5|0~5|1-5|1~5|分/.test(question) && value) {
+      if (/满意度|体验|推荐|评分|打分|0-5|0~5|1-5|1~5|分/.test(questionText) && value) {
         if (value <= 5) return clamp(value, 0, 5);
         if (value <= 10) return clamp(value / 2, 0, 5);
         if (value <= 100) return clamp(value / 20, 0, 5);
       }
-      if (/退货|踩雷|不推荐|很差|太差|不能用|用不了|坏了|失望|差评|质量差|非常不满意|极不满意/.test(text)) return 0;
-      if (/不满意|不符合|不太符合|不够|偏暗|太暗|不亮|刺眼|眩光|频闪|掉线|断连|连不上|不好用|不灵敏|复杂|麻烦|不清楚|看不懂|贵|太贵|厚|缝隙|危险|拉胯|售后差|慢|问题|差/.test(text)) return 1;
-      if (/希望|改进|建议|有点|一般|不太|稍微|需要|最好|如果|但是|不过/.test(text)) return 2;
-      if (/非常满意|很满意|特别好|很好|强烈推荐|完全够|十分|超级|最喜欢|高级|质感好|不刺眼|不累眼|全程帮助/.test(text)) return 5;
-      if (/满意|符合|喜欢|好看|舒服|舒适|方便|好用|不错|可以|还行|够用|稳定|顺手/.test(text)) return 4;
+      const answerStrongNegative = jdHasStrongNegativeTone(answerText);
+      const answerNegative = jdHasNegativeTone(answerText);
+      const answerSuggestion = jdHasSuggestionTone(answerText);
+      const answerStrongPositive = jdHasStrongPositiveTone(answerText);
+      const answerPositive = jdHasPositiveTone(answerText);
+      if (answerStrongNegative) return 0;
+      if (answerPositive && !answerNegative && !answerSuggestion) return answerStrongPositive ? 5 : 4;
+      if (answerNegative && !answerPositive) return 1;
+      if (answerNegative && answerPositive) return 2;
+      if (answerSuggestion && !answerPositive) return 2;
+      if (answerSuggestion && answerPositive) return 3;
+      if (/最喜欢|喜欢.*哪个点|满意.*地方|符合.*预期/.test(questionText) && !answerNegative) return answerStrongPositive ? 5 : 4;
+      if (jdHasStrongNegativeTone(text)) return 0;
+      if (jdHasNegativeTone(text)) return 1;
+      if (jdHasSuggestionTone(text)) return 2;
+      if (jdHasStrongPositiveTone(text)) return 5;
+      if (jdHasPositiveTone(text)) return 4;
       return 3;
     }
 
@@ -8121,8 +8163,8 @@
       const text = `${unit.question} ${unit.answer}`;
       if (def.match === "areaBrightnessRisk") return jdAreaBrightnessRisk(text);
       if (!containsAny(text, def.words)) return false;
-      if (mode === "risk" && unit.sentiment > 0 && !containsAny(text, JD_NEGATIVE)) return false;
-      if (mode === "good" && unit.sentiment < 0 && !containsAny(text, JD_POSITIVE)) return false;
+      if (mode === "risk" && unit.sentiment > 0) return false;
+      if (mode === "good" && unit.sentiment < 0) return false;
       return true;
     }
 
